@@ -4,13 +4,14 @@
 
 ## 繁體中文
 
-**[瀏覽套件目錄](https://hawkiyc-research.github.io/homebrew-tap/)** · [Stein 安裝與更新指令](https://hawkiyc-research.github.io/homebrew-tap/cask/stein/)
+**[瀏覽套件目錄](https://hawkiyc-research.github.io/homebrew-tap/)** · [Stein 安裝與更新指令](https://hawkiyc-research.github.io/homebrew-tap/cask/stein/) · [Session History Exporter 安裝與更新指令](https://hawkiyc-research.github.io/homebrew-tap/cask/session-history-exporter/)
 
 這是 [hawkiyc-research](https://github.com/hawkiyc-research) 維護的第三方 [Homebrew Tap](https://docs.brew.sh/Taps)。每個工具的原始碼、發行說明與安裝檔都由各自的專案管理。這裡集中管理 Homebrew 安裝與升級所需的套件定義。
 
 | 工具 | 用途 | 系統需求 | 套件定義 |
 | --- | --- | --- | --- |
 | [Stein](https://github.com/hawkiyc-research/Stein#繁體中文) | 集中檢查並選擇性更新 Homebrew 安裝的 App、命令列工具與函式庫 | Apple 晶片、macOS 14 以上 | [Cask](Casks/stein.rb) |
+| [Session History Exporter](https://github.com/hawkiyc-research/session-history-exporter#中文說明) | 把 Mac 上的 ChatGPT（Codex）、Claude Code 與 Antigravity 對話紀錄匯出成 Markdown、JSON、CSV 或純文字 | Apple 晶片、macOS 14 以上 | [Cask](Casks/session-history-exporter.rb) |
 
 ### 安裝 Stein
 
@@ -41,6 +42,25 @@ brew upgrade --cask hawkiyc-research/tap/stein
 
 ```sh
 brew uninstall --cask hawkiyc-research/tap/stein
+```
+
+### 安裝、更新或移除 Session History Exporter
+
+```sh
+brew install --cask hawkiyc-research/tap/session-history-exporter
+```
+
+**首次啟動**　0.1.0 採用臨時簽章，未經 Apple 公證，macOS 會阻擋首次啟動。請先核對檔案來源及[首次開啟說明](https://github.com/hawkiyc-research/session-history-exporter#第一次開啟)。偵測到檔案損毀或惡意軟體時，請停止使用。
+
+```sh
+brew update
+brew upgrade --cask hawkiyc-research/tap/session-history-exporter
+```
+
+以下指令保留 app 的偏好設定。加入 `--zap` 也會清除這些設定。對話紀錄與匯出檔不受影響。
+
+```sh
+brew uninstall --cask hawkiyc-research/tap/session-history-exporter
 ```
 
 ### 套件網站
@@ -82,13 +102,14 @@ python3 -B scripts/sync_casks.py scan --verify-current
 
 ## English
 
-**[Browse the catalog](https://hawkiyc-research.github.io/homebrew-tap/en/)** · [Install and update Stein](https://hawkiyc-research.github.io/homebrew-tap/en/cask/stein/)
+**[Browse the catalog](https://hawkiyc-research.github.io/homebrew-tap/en/)** · [Install and update Stein](https://hawkiyc-research.github.io/homebrew-tap/en/cask/stein/) · [Install and update Session History Exporter](https://hawkiyc-research.github.io/homebrew-tap/en/cask/session-history-exporter/)
 
 This third-party [Homebrew tap](https://docs.brew.sh/Taps) is maintained by [hawkiyc-research](https://github.com/hawkiyc-research). Each project hosts its own source, releases and downloads. This repository provides the package definitions Homebrew uses for installation and upgrades.
 
 | Tool | Purpose | Requirements | Definition |
 | --- | --- | --- | --- |
 | [Stein](https://github.com/hawkiyc-research/Stein#english) | Check and selectively update apps, command-line tools and libraries installed through Homebrew | Apple silicon, macOS 14 or later | [Cask](Casks/stein.rb) |
+| [Session History Exporter](https://github.com/hawkiyc-research/session-history-exporter#english) | Export local ChatGPT (Codex), Claude Code and Antigravity conversations to Markdown, JSON, CSV or plain text | Apple silicon, macOS 14 or later | [Cask](Casks/session-history-exporter.rb) |
 
 ### Install Stein
 
@@ -119,6 +140,25 @@ To uninstall, disable Stein’s background activity in System Settings and quit 
 
 ```sh
 brew uninstall --cask hawkiyc-research/tap/stein
+```
+
+### Install, update or remove Session History Exporter
+
+```sh
+brew install --cask hawkiyc-research/tap/session-history-exporter
+```
+
+**First launch** — Version 0.1.0 is signed ad hoc and has not been notarized by Apple, so macOS blocks the first launch. Verify the source and review the [first launch guide](https://github.com/hawkiyc-research/session-history-exporter#first-launch). Stop if macOS reports malware or damage.
+
+```sh
+brew update
+brew upgrade --cask hawkiyc-research/tap/session-history-exporter
+```
+
+The following command preserves the app's preferences. Adding `--zap` removes them too. Conversations and exported files are not affected.
+
+```sh
+brew uninstall --cask hawkiyc-research/tap/session-history-exporter
 ```
 
 ### Package website

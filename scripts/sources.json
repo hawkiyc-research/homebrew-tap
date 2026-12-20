@@ -11,5 +11,17 @@
       "Contents/Library/LaunchAgents/app.stein.Stein.login.plist",
       "Contents/MacOS/SteinLogin"
     ]
+  },
+  "session-history-exporter": {
+    "repository": "hawkiyc-research/session-history-exporter",
+    "repository_id": 1493197176,
+    "asset": "SessionHistoryExporter-{version}.zip",
+    "app": "SessionHistoryExporter.app",
+    "bundle_id": "local.sessionhistory.exporter",
+    "minimum_macos": "14.0",
+    "required_files": [
+      "Contents/Resources/AppIcon.icns",
+      "Contents/_CodeSignature/CodeResources"
+    ]
   }
 }

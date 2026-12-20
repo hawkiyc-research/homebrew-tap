@@ -4,6 +4,8 @@
 
 ## 繁體中文
 
+**[瀏覽套件目錄](https://hawkiyc-research.github.io/homebrew-tap/)** · [Stein 安裝與更新指令](https://hawkiyc-research.github.io/homebrew-tap/cask/stein/)
+
 這是 [hawkiyc-research](https://github.com/hawkiyc-research) 維護的第三方 [Homebrew Tap](https://docs.brew.sh/Taps)。每個工具的原始碼、發行說明與安裝檔都由各自的專案管理。這裡集中管理 Homebrew 安裝與升級所需的套件定義。
 
 | 工具 | 用途 | 系統需求 | 套件定義 |
@@ -41,6 +43,24 @@ brew upgrade --cask hawkiyc-research/tap/stein
 brew uninstall --cask hawkiyc-research/tap/stein
 ```
 
+### 套件網站
+
+[套件目錄](https://hawkiyc-research.github.io/homebrew-tap/) 可依名稱或說明搜尋。套件頁提供版本、安裝、更新與移除指令，以及套件定義和專案連結。頁面顯示 Tap 提供的版本。若能確認 GitHub 上對應的發行標籤，頁面也會列出發布日期。
+
+#### 新增或維護套件頁
+
+1. 把有效的 Cask 放在 `Casks/`，或把 Formula 放在 `Formula/`。一般推送或合併到 `main` 後，[網站工作流程](https://github.com/hawkiyc-research/homebrew-tap/actions/workflows/pages.yml) 會遞迴找出兩個目錄中的 `.rb`，用 Homebrew 讀取套件資訊，自動產生 `cask/<名稱>/` 或 `formula/<名稱>/` 及對應的英文頁面。改名或移除套件後，下次成功部署就會移除舊頁。網站收錄不需要登記在發行同步清單中。
+2. 圖示與翻譯都可省略。可將 PNG 放在 `site/icons/cask/<名稱>.png` 或 `site/icons/formula/<名稱>.png`，繁中說明與注意事項則在 [site/zh-Hant.json](site/zh-Hant.json) 依同一組路徑填寫。缺少這些檔案時，頁面使用類別圖示和 Homebrew 提供的原文。
+3. 使用 `GITHUB_TOKEN` 更新 `main` 的流程應在成功推送後直接呼叫 [pages.yml](.github/workflows/pages.yml)，可參考 [sync-casks.yml](.github/workflows/sync-casks.yml) 的 `pages` 工作。現有同步流程若只預覽或未更新套件，會略過部署。維護者也可在 **Actions → Publish Homebrew catalog → Run workflow** 選擇 `main` 重新發布。
+
+在 macOS 上預覽時，請先確認 Homebrew 已載入與目前倉庫內容相符的 Tap，且你信任這些套件定義。下列指令將網站寫到全新目錄，僅在本機提供預覽。若 Homebrew 回傳的套件來源或檔案校驗碼不符，建置會停止。
+
+```sh
+preview="$(mktemp -d)"
+python3 -B -m scripts.build_site --output "$preview/catalog" &&
+  python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview/catalog"
+```
+
 ### 維護與自動更新
 
 每個 App 的 Cask 放在 `Casks/`，命令列工具的 Formula 可放在 `Formula/`。目前只有 [來源清單](scripts/sources.json) 內的 Cask 會參加同步。其他專案與 Formula 各自維護。
@@ -51,7 +71,7 @@ brew uninstall --cask hawkiyc-research/tap/stein
 2. 若驗證通過且版本較新，獨立的發布工作只會將新版號和 SHA-256 提交到 Tap 的 `main`。工作使用限於此倉庫的短效 `GITHUB_TOKEN`。同版換檔、降版、缺檔或驗證失敗時，該 Cask 會保留原版。請檢查 Actions 紀錄並修正來源。如需更換已發布的檔案，請發行新版本。
 3. 可在 **Actions → Sync Homebrew casks → Run workflow** 選擇 `main`，輸入 Cask 名稱（例如 `stein`）。勾選 `dry_run` 只驗證與預覽。多個請求會依序執行，避免同時更動 `main`。若流程執行時有其他提交導致推送被拒，確認最新內容後再執行一次。
 
-新增 App 時，先檢查其封裝與平台需求，建立對應 Cask，再把專案識別碼和檔案規格加入來源清單。若要在發行時自動同步，請在來源專案獨立設定授權，觸發 `main` 上的 `sync-casks.yml` 並傳入 `cask` 名稱。目前同步工具支援此組織採用相同發行格式的單一 arm64 App ZIP。架構、簽章方式或安裝步驟變動時，請先檢查並更新套件定義及驗證規則。可在倉庫根目錄用 Python 3.9 以上版本與 curl 執行唯讀檢查。
+要替 App 啟用發行同步，請先檢查封裝與平台需求，建立對應 Cask，再把專案識別碼和檔案規格加入來源清單。在來源專案獨立設定授權，觸發 `main` 上的 `sync-casks.yml` 並傳入 `cask` 名稱。目前同步工具支援此組織採用相同發行格式的單一 arm64 App ZIP。架構、簽章方式或安裝步驟變動時，請先檢查並更新套件定義及驗證規則。可在倉庫根目錄用 Python 3.9 以上版本與 curl 執行唯讀檢查。
 
 ```sh
 python3 -B -m unittest discover -s tests
@@ -61,6 +81,8 @@ python3 -B scripts/sync_casks.py scan --verify-current
 ---
 
 ## English
+
+**[Browse the catalog](https://hawkiyc-research.github.io/homebrew-tap/en/)** · [Install and update Stein](https://hawkiyc-research.github.io/homebrew-tap/en/cask/stein/)
 
 This third-party [Homebrew tap](https://docs.brew.sh/Taps) is maintained by [hawkiyc-research](https://github.com/hawkiyc-research). Each project hosts its own source, releases and downloads. This repository provides the package definitions Homebrew uses for installation and upgrades.
 
@@ -99,6 +121,24 @@ To uninstall, disable Stein’s background activity in System Settings and quit 
 brew uninstall --cask hawkiyc-research/tap/stein
 ```
 
+### Package website
+
+Search the [catalog](https://hawkiyc-research.github.io/homebrew-tap/en/) by name or description. Each page shows the version available in this tap, install, upgrade and uninstall commands, and links to the definition and project. A release date appears when the matching GitHub release can be identified.
+
+#### Adding or maintaining a package page
+
+1. Place a valid cask in `Casks/` or a formula in `Formula/`. On a regular push or merge to `main`, the [Pages workflow](https://github.com/hawkiyc-research/homebrew-tap/actions/workflows/pages.yml) discovers `.rb` files recursively, reads their metadata with Homebrew, and generates `cask/<name>/` or `formula/<name>/` plus English pages under `en/`. Renaming or removing a package removes the old page on the next successful deployment. Listing a package is independent of release sync enrollment.
+2. Both icons and translations are optional. Place a PNG at `site/icons/cask/<name>.png` or `site/icons/formula/<name>.png`. Add Traditional Chinese descriptions and caveats under the same package path in [site/zh-Hant.json](site/zh-Hant.json). Missing entries fall back to a category icon and Homebrew text.
+3. Workflows pushing to `main` with `GITHUB_TOKEN` should call [pages.yml](.github/workflows/pages.yml) after a successful push. See the `pages` job in [sync-casks.yml](.github/workflows/sync-casks.yml). The existing sync skips deployment on dry runs and unchanged versions. To rebuild manually, select `main` in **Actions → Publish Homebrew catalog → Run workflow**.
+
+To preview on macOS, first check that Homebrew has loaded the same tap contents and that you trust the definitions. These commands write a fresh site and serve it on localhost. A mismatch in package origin or source checksum stops the build.
+
+```sh
+preview="$(mktemp -d)"
+python3 -B -m scripts.build_site --output "$preview/catalog" &&
+  python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview/catalog"
+```
+
 ### Maintenance and automatic updates
 
 Place each app’s cask in `Casks/` and command-line formulae in `Formula/`. Only casks in the [source list](scripts/sources.json) participate in the sync. Other projects and formulae are maintained separately.
@@ -109,7 +149,7 @@ The [sync workflow](https://github.com/hawkiyc-research/homebrew-tap/actions/wor
 2. If a newer release passes validation, a separate job commits only the new version and SHA-256 to the tap’s `main` branch. It uses the repository’s short-lived `GITHUB_TOKEN`. Replaced assets with the same version, downgrades, missing files and failed checks leave that cask unchanged. Review the Actions logs and fix the source. Publish a new version to replace an existing download.
 3. Under **Actions → Sync Homebrew casks → Run workflow**, select `main` and enter a cask name such as `stein`. Enable `dry_run` to preview the update without publishing. Requests are queued to avoid concurrent writes to `main`. If another commit causes the push to fail, review the new state and rerun the workflow.
 
-To add another app, review its packaging and platform requirements, create its cask and add its repository ID and asset details to the source list. For release-triggered sync, configure authorization separately for the source project and dispatch `sync-casks.yml` on `main` with the `cask` name. The sync tool supports single-app arm64 ZIPs in this organization that follow the same release format. Review the cask and checks when the architecture, signing method or installation steps change. Run these read-only checks from the repository root with Python 3.9 or later and curl.
+To enroll another app in release sync, review its packaging and platform requirements, create its cask and add its repository ID and asset details to the source list. For release-triggered sync, configure authorization separately for the source project and dispatch `sync-casks.yml` on `main` with the `cask` name. The sync tool supports single-app arm64 ZIPs in this organization that follow the same release format. Review the cask and checks when the architecture, signing method or installation steps change. Run these read-only checks from the repository root with Python 3.9 or later and curl.
 
 ```sh
 python3 -B -m unittest discover -s tests

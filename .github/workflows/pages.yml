@@ -1,0 +1,64 @@
+name: Publish Homebrew catalog
+
+on:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions: {}
+
+# A queued build always reads the latest main, including bot commits.
+concurrency:
+  group: homebrew-catalog-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'hawkiyc-research/homebrew-tap' && github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test catalog generation
+        run: python3 -B -m unittest discover -s tests -p 'test_catalog.py'
+      - name: Load the checked-out tap on this disposable runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew tap hawkiyc-research/tap "$GITHUB_WORKSPACE"
+          tap="$(brew --repository hawkiyc-research/tap)"
+          test "$(git -C "$tap" rev-parse HEAD)" = "$(git rev-parse HEAD)"
+          if brew command trust >/dev/null 2>&1; then
+            brew trust hawkiyc-research/tap
+          fi
+      - name: Build package pages
+        env:
+          TAP_READ_TOKEN: ${{ github.token }}
+        run: python3 -B -m scripts.build_site --output _site
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the validated site
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

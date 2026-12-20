@@ -94,3 +94,12 @@ jobs:
           bash scripts/check-diff.sh "$BASE_SHA"
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
             push --no-follow-tags origin HEAD:refs/heads/main
+
+  pages:
+    # A push made with GITHUB_TOKEN does not start a second push workflow.
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

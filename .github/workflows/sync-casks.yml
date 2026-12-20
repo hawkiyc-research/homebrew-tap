@@ -41,6 +41,7 @@ jobs:
         id: plan
         env:
           CASK: ${{ inputs.cask }}
+          TAP_READ_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail

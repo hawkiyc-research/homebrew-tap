@@ -28,6 +28,7 @@ class SyncTests(unittest.TestCase):
         self.project = {"id": self.source["repository_id"], "private": False,
                         "full_name": self.source["repository"]}
         self.package()
+        self.original_download = sync.download
         mock = patch.object(sync, "download", side_effect=self.fetch)
         self.download = mock.start()
         self.addCleanup(mock.stop)
@@ -142,6 +143,25 @@ class SyncTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.scan()
         self.download.assert_not_called()
+
+    def test_read_token_only_goes_to_the_api_without_following_redirects(self):
+        target = self.root / "download"
+        target.write_bytes(b"ok")
+        with patch.dict(os.environ, TAP_READ_TOKEN="test-value"), patch.object(sync.subprocess, "run") as call:
+            call.return_value.returncode = 0
+            call.return_value.stdout = b"HTTP 200"
+            self.original_download("https://api.github.com/repos/hawkiyc-research/Stein", target, 100)
+            self.assertNotIn("--location", call.call_args.args[0])
+            self.assertNotIn("test-value", str(call.call_args.args))
+            self.assertNotIn("TAP_READ_TOKEN", call.call_args.kwargs["env"])
+            self.assertEqual(call.call_args.kwargs["input"], b"Authorization: Bearer test-value\n")
+            self.original_download(self.asset["browser_download_url"], target, 100)
+            self.assertIn("--location", call.call_args.args[0])
+            self.assertNotIn("TAP_READ_TOKEN", call.call_args.kwargs["env"])
+            self.assertIsNone(call.call_args.kwargs["input"])
+            call.return_value.stdout = b"HTTP 403 remaining=0"
+            with self.assertRaisesRegex(ValueError, "HTTP 403 remaining=0"):
+                self.original_download("https://api.github.com/repos/x/y", target, 100)
 
     def test_bounded_multi_project_scan(self):
         rows = {"b": {"version": "1.2.3", "sha256": "b" * 64}, "a": None}

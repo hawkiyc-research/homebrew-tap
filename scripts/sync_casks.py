@@ -35,14 +35,29 @@ def version_key(version):
 
 
 def download(url, output, limit):
-    # Never forward credentials to a release asset or its redirect target.
-    subprocess.run([
-        "curl", "-q", "--fail", "--silent", "--show-error", "--location",
-        "--proto", "=https", "--proto-redir", "=https", "--max-redirs", "5",
+    # Keep the read-only token out of arguments, downloads and redirect targets.
+    env = os.environ.copy()
+    token = env.pop("TAP_READ_TOKEN", "")
+    api = url.startswith("https://api.github.com/repos/")
+    header = None
+    options = [] if api else ["--location", "--max-redirs", "5"]
+    if api and token:
+        options += ["--header", "@-"]
+        header = f"Authorization: Bearer {token}\n".encode("ascii")
+    status = "HTTP %{http_code}"
+    if api:
+        status += " remaining=%header{x-ratelimit-remaining} retry-after=%header{retry-after}"
+    result = subprocess.run([
+        "curl", "-q", "--fail", "--silent", "--show-error", *options,
+        "--proto", "=https", "--proto-redir", "=https",
         "--connect-timeout", "15", "--max-time", "150", "--retry", "2",
         "--retry-max-time", "210", "--max-filesize", str(limit),
-        "--user-agent", "hawkiyc-research-tap-sync", "--output", str(output), url,
-    ], check=True, timeout=240)
+        "--user-agent", "hawkiyc-research-tap-sync", "--write-out", status,
+        "--output", str(output), url,
+    ], input=header, env=env, stdout=subprocess.PIPE, timeout=240)
+    response = result.stdout.decode("ascii", errors="replace")
+    require(not result.returncode and response.startswith("HTTP 200"),
+            f"download failed ({response}, curl exit {result.returncode})")
     require(output.stat().st_size <= limit, "download exceeds size limit")
 
 

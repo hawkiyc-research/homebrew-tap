@@ -1,0 +1,117 @@
+# hawkiyc-research Homebrew Tap
+
+[繁體中文](#繁體中文) · [English](#english)
+
+## 繁體中文
+
+這是 [hawkiyc-research](https://github.com/hawkiyc-research) 維護的第三方 [Homebrew Tap](https://docs.brew.sh/Taps)。每個工具的原始碼、發行說明與安裝檔都由各自的專案管理。這裡集中管理 Homebrew 安裝與升級所需的套件定義。
+
+| 工具 | 用途 | 系統需求 | 套件定義 |
+| --- | --- | --- | --- |
+| [Stein](https://github.com/hawkiyc-research/Stein#繁體中文) | 集中檢查並選擇性更新 Homebrew 安裝的 App、命令列工具與函式庫 | Apple 晶片、macOS 14 以上 | [Cask](Casks/stein.rb) |
+
+### 安裝 Stein
+
+請先安裝 [Homebrew](https://brew.sh/)。以下指令會自動加入這個 Tap 並安裝 Stein。依 Homebrew 的[信任機制](https://docs.brew.sh/Tap-Trust)，使用完整名稱即可將信任範圍限於這個 Cask。
+
+```sh
+brew install --cask hawkiyc-research/tap/stein
+```
+
+若你已從專案的 [GitHub Releases](https://github.com/hawkiyc-research/Stein/releases) 安裝與 Cask 相同版本及組建編號的 Stein，先等更新作業完成並按 ⌘Q 結束 Stein。確認原有副本來源可信後，改用以下指令讓 Homebrew 接管該副本。若 Homebrew 回報版本不符，請保留原有副本並先核對版本。
+
+```sh
+brew install --cask --adopt hawkiyc-research/tap/stein
+```
+
+**首次啟動**　從「應用程式」開啟 Stein。0.3.6 採用臨時簽章，未經 Apple 公證。若 macOS 阻擋開啟，請先核對檔案來源及[安裝與權限說明](https://github.com/hawkiyc-research/Stein#下載與安裝)。偵測到檔案損毀或惡意軟體時，請停止使用。
+
+### 更新或移除 Stein
+
+先等所有更新結束，按 ⌘Q 完全結束 Stein，再從終端機更新 Stein 本身。完成後可重新開啟 App。請避免在 Stein 的監控清單中勾選 Stein 自己。
+
+```sh
+brew update
+brew upgrade --cask hawkiyc-research/tap/stein
+```
+
+要解除安裝，請先在系統設定停用 Stein 的背景活動並結束 App。以下指令保留監控清單與提醒。加入 `--zap` 也會清除這些設定。
+
+```sh
+brew uninstall --cask hawkiyc-research/tap/stein
+```
+
+### 維護與自動更新
+
+每個 App 的 Cask 放在 `Casks/`，命令列工具的 Formula 可放在 `Formula/`。目前只有 [來源清單](scripts/sources.json) 內的 Cask 會參加同步。其他專案與 Formula 各自維護。
+
+[同步工作流程](https://github.com/hawkiyc-research/homebrew-tap/actions/workflows/sync-casks.yml) 可由專案的發行流程或維護者手動觸發。每次只查指定 Cask 對應的最新正式版。發行 Stein 時，請用 `vX.Y.Z` 標籤並附上 `Stein-X.Y.Z.zip`，例如 `v0.3.6` 和 `Stein-0.3.6.zip`。只有程式碼提交、標籤、草稿或預發行版時，Tap 會保留現有版本。同步不會建立發行版或在使用者的電腦上安裝更新。
+
+1. 讀取工作會核對專案識別碼、發行版本、檔名、下載網址與 GitHub 提供的 SHA-256。若有新版，會下載 ZIP，計算 SHA-256 並檢查 App 識別碼、版本、最低 macOS 版本、arm64 執行檔與必要元件。校驗碼可核對下載內容，無法替代 Apple 簽章與公證。
+2. 若驗證通過且版本較新，獨立的發布工作只會將新版號和 SHA-256 提交到 Tap 的 `main`。工作使用限於此倉庫的短效 `GITHUB_TOKEN`。同版換檔、降版、缺檔或驗證失敗時，該 Cask 會保留原版。請檢查 Actions 紀錄並修正來源。如需更換已發布的檔案，請發行新版本。
+3. 可在 **Actions → Sync Homebrew casks → Run workflow** 選擇 `main`，輸入 Cask 名稱（例如 `stein`）。勾選 `dry_run` 只驗證與預覽。多個請求會依序執行，避免同時更動 `main`。若流程執行時有其他提交導致推送被拒，確認最新內容後再執行一次。
+
+新增 App 時，先檢查其封裝與平台需求，建立對應 Cask，再把專案識別碼和檔案規格加入來源清單。若要在發行時自動同步，請在來源專案獨立設定授權，觸發 `main` 上的 `sync-casks.yml` 並傳入 `cask` 名稱。目前同步工具支援此組織採用相同發行格式的單一 arm64 App ZIP。架構、簽章方式或安裝步驟變動時，請先檢查並更新套件定義及驗證規則。可在倉庫根目錄用 Python 3.9 以上版本與 curl 執行唯讀檢查。
+
+```sh
+python3 -B -m unittest discover -s tests
+python3 -B scripts/sync_casks.py scan --verify-current
+```
+
+---
+
+## English
+
+This third-party [Homebrew tap](https://docs.brew.sh/Taps) is maintained by [hawkiyc-research](https://github.com/hawkiyc-research). Each project hosts its own source, releases and downloads. This repository provides the package definitions Homebrew uses for installation and upgrades.
+
+| Tool | Purpose | Requirements | Definition |
+| --- | --- | --- | --- |
+| [Stein](https://github.com/hawkiyc-research/Stein#english) | Check and selectively update apps, command-line tools and libraries installed through Homebrew | Apple silicon, macOS 14 or later | [Cask](Casks/stein.rb) |
+
+### Install Stein
+
+Install [Homebrew](https://brew.sh/) first. This command adds the tap and installs Stein. With Homebrew’s [tap trust model](https://docs.brew.sh/Tap-Trust), the fully qualified name scopes trust to this cask.
+
+```sh
+brew install --cask hawkiyc-research/tap/stein
+```
+
+If you already installed Stein from the project’s [GitHub Releases](https://github.com/hawkiyc-research/Stein/releases) and the version and build match the cask, wait for updates to finish and quit Stein with ⌘Q. After verifying that you trust the existing copy, use this command instead. If Homebrew reports a mismatch, keep your copy and check the versions before proceeding.
+
+```sh
+brew install --cask --adopt hawkiyc-research/tap/stein
+```
+
+**First launch** — Open Stein from Applications. Version 0.3.6 is signed ad hoc and has not been notarized by Apple. If macOS blocks the first launch, verify the source and review the [installation and permissions guide](https://github.com/hawkiyc-research/Stein#download-and-installation). Stop if macOS reports malware or damage.
+
+### Update or remove Stein
+
+Wait for all updates to finish. Quit Stein with ⌘Q and upgrade Stein itself from Terminal. Reopen the app when the upgrade is complete. Leave Stein unchecked in its own monitoring list.
+
+```sh
+brew update
+brew upgrade --cask hawkiyc-research/tap/stein
+```
+
+To uninstall, disable Stein’s background activity in System Settings and quit the app. The following command preserves your monitoring list and reminders. Adding `--zap` removes those settings too.
+
+```sh
+brew uninstall --cask hawkiyc-research/tap/stein
+```
+
+### Maintenance and automatic updates
+
+Place each app’s cask in `Casks/` and command-line formulae in `Formula/`. Only casks in the [source list](scripts/sources.json) participate in the sync. Other projects and formulae are maintained separately.
+
+The [sync workflow](https://github.com/hawkiyc-research/homebrew-tap/actions/workflows/sync-casks.yml) can be triggered by the project’s release workflow or manually by a maintainer. Each run checks the latest stable GitHub release for exactly one named cask. To release Stein, tag it `vX.Y.Z` and attach `Stein-X.Y.Z.zip`, for example `v0.3.6` and `Stein-0.3.6.zip`. Commits, tags alone, drafts and prereleases leave the tap unchanged. Sync does not build releases or install updates on users’ computers.
+
+1. A read-only job checks the project ID, version, filename, download URL and SHA-256 published by GitHub. For a new version it downloads the ZIP, computes its SHA-256 and checks the bundle ID, version, minimum macOS, arm64 executables and required components. A checksum verifies the download. Apple signing and notarization are separate checks.
+2. If a newer release passes validation, a separate job commits only the new version and SHA-256 to the tap’s `main` branch. It uses the repository’s short-lived `GITHUB_TOKEN`. Replaced assets with the same version, downgrades, missing files and failed checks leave that cask unchanged. Review the Actions logs and fix the source. Publish a new version to replace an existing download.
+3. Under **Actions → Sync Homebrew casks → Run workflow**, select `main` and enter a cask name such as `stein`. Enable `dry_run` to preview the update without publishing. Requests are queued to avoid concurrent writes to `main`. If another commit causes the push to fail, review the new state and rerun the workflow.
+
+To add another app, review its packaging and platform requirements, create its cask and add its repository ID and asset details to the source list. For release-triggered sync, configure authorization separately for the source project and dispatch `sync-casks.yml` on `main` with the `cask` name. The sync tool supports single-app arm64 ZIPs in this organization that follow the same release format. Review the cask and checks when the architecture, signing method or installation steps change. Run these read-only checks from the repository root with Python 3.9 or later and curl.
+
+```sh
+python3 -B -m unittest discover -s tests
+python3 -B scripts/sync_casks.py scan --verify-current
+```

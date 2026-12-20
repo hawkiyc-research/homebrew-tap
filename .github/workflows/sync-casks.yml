@@ -1,0 +1,95 @@
+name: Sync Homebrew casks
+
+on:
+  workflow_dispatch:
+    inputs:
+      cask:
+        description: Configured cask name
+        type: string
+        required: true
+        default: stein
+      dry_run:
+        description: Verify releases and preview changes without publishing
+        type: boolean
+        required: false
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: sync-casks-main
+  queue: max
+
+jobs:
+  scan:
+    if: github.repository == 'hawkiyc-research/homebrew-tap' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      revision: ${{ steps.plan.outputs.revision }}
+      updates: ${{ steps.plan.outputs.updates }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Run tests
+        run: python3 -B -m unittest discover -s tests
+      - name: Verify upstream releases and preview the diff
+        id: plan
+        env:
+          CASK: ${{ inputs.cask }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          plan="$RUNNER_TEMP/updates.json"
+          python3 -B scripts/sync_casks.py scan --cask "$CASK" --verify-current > "$plan"
+          python3 -B scripts/sync_casks.py apply < "$plan"
+          git diff --check
+          git diff -- Casks
+          echo "updates=$(cat "$plan")" >> "$GITHUB_OUTPUT"
+          if git diff --quiet -- Casks; then
+            echo 'The requested cask is current.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            git diff --stat -- Casks >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  publish:
+    needs: scan
+    env:
+      BASE_SHA: ${{ needs.scan.outputs.revision }}
+    if: needs.scan.outputs.updates != '' && needs.scan.outputs.updates != '{}' && !inputs.dry_run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.scan.outputs.revision }}
+          persist-credentials: false
+      - name: Apply only validated version and checksum fields
+        shell: bash
+        env:
+          UPDATES: ${{ needs.scan.outputs.updates }}
+        run: |
+          set -euo pipefail
+          python3 -B scripts/sync_casks.py apply <<< "$UPDATES"
+          git add -u -- Casks
+          git diff --cached --check
+          bash scripts/check-diff.sh "$BASE_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update Homebrew casks from verified stable releases'
+      - name: Push to main without rewriting history
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash scripts/check-diff.sh "$BASE_SHA"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push --no-follow-tags origin HEAD:refs/heads/main

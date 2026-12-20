@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Synchronize reviewed Homebrew casks with stable, public GitHub releases."""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCES = ROOT / "scripts/sources.json"
+VERSION = r"(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}"
+SHA = r"[0-9a-f]{64}"
+MIB = 1024 * 1024
+MAX_ZIP = 512 * MIB
+MAX_WORKERS = 4  # Conservative cap for public GitHub endpoints.
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def version_key(version):
+    require(re.fullmatch(VERSION, version), "expected a stable major.minor.patch version")
+    return tuple(map(int, version.split(".")))
+
+
+def download(url, output, limit):
+    # Never forward credentials to a release asset or its redirect target.
+    subprocess.run([
+        "curl", "-q", "--fail", "--silent", "--show-error", "--location",
+        "--proto", "=https", "--proto-redir", "=https", "--max-redirs", "5",
+        "--connect-timeout", "15", "--max-time", "150", "--retry", "2",
+        "--retry-max-time", "210", "--max-filesize", str(limit),
+        "--user-agent", "hawkiyc-research-tap-sync", "--output", str(output), url,
+    ], check=True, timeout=240)
+    require(output.stat().st_size <= limit, "download exceeds size limit")
+
+
+def metadata(url, directory):
+    path = directory / "metadata.json"
+    download(url, path, 2 * MIB)
+    return json.loads(path.read_bytes())
+
+
+def verify_bundle(path, source, version):
+    app = source["app"]
+    with zipfile.ZipFile(path) as archive:
+        entries = archive.infolist()
+        require(len(entries) <= 50000 and sum(e.file_size for e in entries) <= 2 * 1024 * MIB,
+                "archive exceeds unpacked size or entry limit")
+        names = set()
+        for entry in entries:
+            name = entry.filename
+            require(name.startswith((app + "/", "__MACOSX/")) and ".." not in name.split("/")
+                    and "\\" not in name and name.casefold() not in names
+                    and not stat.S_ISLNK(entry.external_attr >> 16), "unexpected archive path or link")
+            names.add(name.casefold())
+        plist = archive.getinfo(f"{app}/Contents/Info.plist")
+        require(plist.file_size <= MIB, "unexpected Info.plist size")
+        info = plistlib.loads(archive.read(plist))
+        require(info["CFBundleIdentifier"] == source["bundle_id"], "wrong bundle identifier")
+        require(info["CFBundleShortVersionString"] == version, "bundle and tag versions differ")
+        require(info["LSMinimumSystemVersion"] == source["minimum_macos"],
+                "minimum macOS changed; review the cask")
+        executable = info["CFBundleExecutable"]
+        require(executable == app.removesuffix(".app"), "unexpected main executable")
+        for relative in [f"Contents/MacOS/{executable}", *source["required_files"]]:
+            entry = archive.getinfo(f"{app}/{relative}")
+            require(entry.file_size > 0 and not entry.is_dir(), "empty package component")
+            if "/MacOS/" in relative:
+                require((entry.external_attr >> 16) & 0o111, "missing executable bit")
+                with archive.open(entry) as binary:
+                    # Thin, little-endian 64-bit Mach-O, CPU_TYPE_ARM64.
+                    require(binary.read(8) == bytes.fromhex("cffaedfe0c000001"),
+                            "architecture changed; review the cask")
+        require(archive.testzip() is None, "archive failed CRC checks")
+
+
+def read_cask(root, name, source):
+    require(re.fullmatch(r"[a-z0-9][a-z0-9-]*", name), "invalid cask name")
+    repository = source["repository"]
+    require(re.fullmatch(r"hawkiyc-research/[a-zA-Z0-9_.-]+", repository), "unexpected repository")
+    asset = source["asset"]
+    require(re.fullmatch(r"[A-Za-z0-9._-]+\{version\}[A-Za-z0-9._-]*\.zip", asset),
+            "invalid asset template")
+    path = root / "Casks" / f"{name}.rb"
+    require(path.is_file() and not path.is_symlink(), "expected a regular cask file")
+    text = path.read_text(encoding="utf-8")
+    template = f"https://github.com/{repository}/releases/download/v#{{version}}/"
+    template += asset.replace("{version}", "#{version}")
+    for line in [f'cask "{name}" do', f'  url "{template}"', f'  app "{source["app"]}"']:
+        require(text.splitlines().count(line) == 1, "cask and source definition disagree")
+    versions = re.findall(rf'^  version "({VERSION})"$', text, re.M)
+    hashes = re.findall(rf'^  sha256 "({SHA})"$', text, re.M)
+    require(len(versions) == len(hashes) == 1, "expected one pinned version and SHA-256")
+    return path, text, versions[0], hashes[0]
+
+
+def scan_one(root, name, source, verify_current):
+    _, _, current, pinned = read_cask(root, name, source)
+    repo = source["repository"]
+    api = f"https://api.github.com/repos/{repo}"
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        project = metadata(api, directory)
+        require(project["id"] == source["repository_id"] and project["full_name"] == repo
+                and project["private"] is False, "unexpected repository identity or visibility")
+        release = metadata(api + "/releases/latest", directory)
+        require(release["draft"] is False and release["prerelease"] is False, "not a stable release")
+        tag = release["tag_name"]
+        require(tag.startswith("v"), "expected a v-prefixed release tag")
+        version = tag[1:]
+        require(version_key(version) >= version_key(current), "refusing a downgrade")
+        filename = source["asset"].replace("{version}", version)
+        assets = [a for a in release["assets"] if a["name"] == filename]
+        require(len(assets) == 1, "expected exactly one matching release asset")
+        asset = assets[0]
+        url = f"https://github.com/{repo}/releases/download/{tag}/{filename}"
+        require(asset["state"] == "uploaded" and asset["browser_download_url"] == url,
+                "unexpected asset URL or upload status")
+        require(0 < asset["size"] <= MAX_ZIP, "invalid asset size")
+        digest = asset["digest"] or ""
+        require(re.fullmatch("sha256:" + SHA, digest), "missing GitHub SHA-256")
+        checksum = digest.removeprefix("sha256:")
+        if version == current:
+            require(checksum == pinned, "same version has different bytes; manual review required")
+            if not verify_current:
+                print(f"{name} {current} is current", file=sys.stderr)
+                return None
+        path = directory / "archive.zip"
+        download(url, path, asset["size"])
+        require(path.stat().st_size == asset["size"], "asset size mismatch")
+        hasher = hashlib.sha256()
+        with path.open("rb") as f:
+            for chunk in iter(lambda: f.read(MIB), b""):
+                hasher.update(chunk)
+        require(hasher.hexdigest() == checksum, "SHA-256 mismatch")
+        verify_bundle(path, source, version)
+        print(f"Verified {name} {version} ({checksum})", file=sys.stderr)
+        if version != current:
+            return {"version": version, "sha256": checksum}
+    return None
+
+
+def worker_count(count):
+    requested = int(os.getenv("TAP_SYNC_JOBS", MAX_WORKERS))
+    require(requested > 0 and count > 0, "invalid worker limit or empty source list")
+    try:
+        available = os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
+    except (OSError, ValueError):
+        available = 512 * MIB
+    try:
+        limit = int(Path("/sys/fs/cgroup/memory.max").read_text())
+        used = int(Path("/sys/fs/cgroup/memory.current").read_text())
+        available = min(available, max(0, limit - used))
+    except (OSError, ValueError):
+        pass
+    # ZIPs are streamed to disk. Reserve half of free RAM and allow 256 MiB per worker.
+    memory_limit = max(1, available // (512 * MIB))
+    return min(requested, count, MAX_WORKERS, memory_limit, 2 * (os.cpu_count() or 1))
+
+
+def scan(root, sources, verify_current):
+    updates = {}
+    names = sorted(sources)
+    workers = worker_count(len(names))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for start in range(0, len(names), workers):
+            batch = names[start:start + workers]
+            results = {name: pool.submit(scan_one, root, name, sources[name], verify_current)
+                       for name in batch}
+            for name, result in results.items():
+                try:
+                    change = result.result()
+                except Exception as error:
+                    raise RuntimeError(f"Failed to verify {name}") from error
+                if change:
+                    updates[name] = change
+    return updates
+
+
+def apply(root, sources, updates):
+    require(isinstance(updates, dict) and updates.keys() <= sources.keys(), "unknown update target")
+    changes = {}
+    for name, change in updates.items():
+        path, text, current, pinned = read_cask(root, name, sources[name])
+        require(set(change) == {"version", "sha256"}, "unexpected update fields")
+        version = change["version"]
+        checksum = change["sha256"]
+        require(version_key(version) > version_key(current), "expected a newer version")
+        require(re.fullmatch(SHA, checksum) and checksum != pinned, "invalid or reused checksum")
+        text = re.sub(rf'^  version "{re.escape(current)}"$', f'  version "{version}"',
+                      text, count=1, flags=re.M)
+        changes[path] = re.sub(rf'^  sha256 "{pinned}"$', f'  sha256 "{checksum}"',
+                               text, count=1, flags=re.M)
+    # Validate the full batch before changing any cask.
+    for path, text in changes.items():
+        path.write_text(text, encoding="utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("scan")
+    check.add_argument("--verify-current", action="store_true")
+    check.add_argument("--cask", help="only check this configured cask")
+    commands.add_parser("apply", help="read previously verified updates from stdin")
+    args = parser.parse_args()
+    sources = json.loads(SOURCES.read_text(encoding="utf-8"))
+    if args.command == "scan":
+        if args.cask is not None:
+            require(args.cask in sources, "unconfigured cask")
+            sources = {args.cask: sources[args.cask]}
+        print(json.dumps(scan(ROOT, sources, args.verify_current), sort_keys=True, separators=(",", ":")))
+    else:
+        apply(ROOT, sources, json.load(sys.stdin))
+
+
+if __name__ == "__main__":
+    main()

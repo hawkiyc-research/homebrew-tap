@@ -1,0 +1,15 @@
+{
+  "stein": {
+    "repository": "hawkiyc-research/Stein",
+    "repository_id": 1502061953,
+    "asset": "Stein-{version}.zip",
+    "app": "Stein.app",
+    "bundle_id": "app.stein.Stein",
+    "minimum_macos": "14.0",
+    "required_files": [
+      "Contents/Helpers/SteinAskPass.app/Contents/MacOS/SteinAskPass",
+      "Contents/Library/LaunchAgents/app.stein.Stein.login.plist",
+      "Contents/MacOS/SteinLogin"
+    ]
+  }
+}

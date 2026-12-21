@@ -84,8 +84,13 @@ class CatalogTests(unittest.TestCase):
             self.assertIn('class="hint"', card)
             self.assertIn("0.4.0", card)
             self.assertEqual(index.count("0.4.0"), 1)
-            self.assertIn('<details class="install"><summary>', card)
-            self.assertIn(install, card.split("</summary>")[1].split("</details>")[0])
+            self.assertNotIn("<details", card)
+            self.assertNotIn("<summary", card)
+            self.assertEqual(card.count('class="cmd"'), 1)
+            self.assertEqual(card.count('class="copy-btn"'), 1)
+            self.assertIn(f'<div class="cmd">{install}\n<button type="button" class="copy-btn"', card)
+            copy_label = "Copy install commands" if folder else "複製安裝指令"
+            self.assertIn(f'aria-label="{copy_label}"', card)
             page = (root / "cask/stein/index.html").read_text()
             for html in (index, page):
                 self.assertEqual(html.count(install), 1)
@@ -147,6 +152,8 @@ class CatalogTests(unittest.TestCase):
             site = self.render()
         index = (site / "en/index.html").read_text()
         self.assertNotIn('href="cask/satellite/"', index)
+        self.assertNotIn("<details", index)
+        self.assertEqual(index.count('class="copy-btn"'), 3)
         for path in ("cask/demo", "formula/demo", "formula/satellite"):
             self.assertIn(f'href="{path}/"', index)
         self.assertIn('url=../demo/', (site / "en/cask/satellite/index.html").read_text())

@@ -165,18 +165,13 @@ class Page:
         desc = escape(self.field(item, "desc"))
         hints = "".join(f'<span class="hint">{svg("info")}{escape(n["hint"])}</span>'
                         for n in self.notices_for(item))
-        install = "" if item.disabled else self.command(item)
-        if install and item.components:
-            label = self.tr("安裝指令", "Installation commands")
-            install = (f'<details class="install"><summary>{svg("terminal")}{label}'
-                       f'{svg("arrow")}</summary>{install}</details>')
         return f"""<li data-kind="{item.kind}" data-slug="{item.slug}">
   <a class="summary" href="{item.path}/">{self.logo(item)}
     <div><div class="title"><h3>{escape(item.title)}</h3>{self.labels(item)}</div>
       <p>{desc}</p>{hints}<span class="more">{detail} {svg("arrow")}</span>
     </div>
   </a>
-  {install}
+  {self.command(item) if not item.disabled else ""}
 </li>"""
 
     def index(self, items):

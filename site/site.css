@@ -74,7 +74,7 @@ nav a { color: var(--ink); }
 ul { padding: 0; list-style: none; display: grid; gap: 16px; }
 li, .facts { border: 1px solid var(--rule); background: #fff; border-radius: 18px;
   box-shadow: 0 2px 0 #0c371b07, 0 5px 17px #0c371b03; }
-li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(482px, 47%); align-items: center;
+li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(528px, 51%); align-items: center;
   gap: 4%; position: relative; padding: 28px 30px; }
 li:hover { border-color: #96b4a4; }
 .summary, .intro { display: flex; align-items: flex-start; gap: 22px; }
@@ -98,14 +98,6 @@ li:hover { border-color: #96b4a4; }
 .more { color: var(--green); display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: .91rem; }
 .cmd { position: relative; display: flex; align-items: center; justify-content: space-between;
   background: #102f2a; color: #fffef4; padding: 7px 8px 7px 18px; border-radius: 11px; min-height: 58px; }
-.install { position: relative; min-width: 0; background: #102f2a; color: #fffef4; border-radius: 11px; }
-.install summary { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 18px;
-  cursor: pointer; font-size: .94rem; font-weight: 600; }
-.install summary::-webkit-details-marker { display: none; }
-.install .terminal { color: #86e0b3; }
-.install .arrow { margin-left: auto; transform: rotate(90deg); }
-.install[open] .arrow { transform: rotate(-90deg); }
-.install .cmd { padding-bottom: 14px; border-top: 1px solid #ffffff24; border-radius: 0 0 11px 11px; }
 li code { font-size: .85rem; }
 code { display: block; font: .93rem/1.68 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
   user-select: all; min-width: 0; padding-left: 1.45em; }

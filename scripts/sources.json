@@ -28,6 +28,18 @@
       "Contents/_CodeSignature/CodeResources"
     ]
   },
+  "notchfit": {
+    "repository": "hawkiyc-research/NotchFit",
+    "repository_id": 1491112777,
+    "asset": "NotchFit-{version}.zip",
+    "app": "NotchFit.app",
+    "bundle_id": "io.github.hawkiyc.NotchFit",
+    "minimum_macos": "27.0",
+    "required_files": [
+      "Contents/Resources/AppIcon.icns",
+      "Contents/_CodeSignature/CodeResources"
+    ]
+  },
   "stein-updater": {
     "repository": "hawkiyc-research/Stein",
     "repository_id": 1502061953,

@@ -37,7 +37,7 @@ brew install --cask --adopt hawkiyc-research/tap/stein
 
 從 0.5.0 起，只有透過 Homebrew 管理 Stein 與 SteinUpdater，才能在 App 內更新。重新開啟 Stein，分別允許兩個 App 的「App 管理」與 Stein 的「背景執行」，再於監控清單勾選 Stein。
 
-**[瀏覽套件目錄](https://hawkiyc-research.github.io/homebrew-tap/)** · [Stein 安裝與更新指令](https://hawkiyc-research.github.io/homebrew-tap/cask/stein/) · [Session History Exporter 安裝與更新指令](https://hawkiyc-research.github.io/homebrew-tap/cask/session-history-exporter/)
+**[瀏覽套件目錄](https://hawkiyc-research.github.io/homebrew-tap/)** · [Stein 安裝與更新指令](https://hawkiyc-research.github.io/homebrew-tap/cask/stein/) · [Session History Exporter 安裝與更新指令](https://hawkiyc-research.github.io/homebrew-tap/cask/session-history-exporter/) · [NotchFit 安裝與更新指令](https://hawkiyc-research.github.io/homebrew-tap/cask/notchfit/)
 
 這是 [hawkiyc-research](https://github.com/hawkiyc-research) 維護的第三方 [Homebrew Tap](https://docs.brew.sh/Taps)。每個工具的原始碼、發行說明與安裝檔都由各自的專案管理。這裡集中管理 Homebrew 安裝與升級所需的套件定義。
 
@@ -45,6 +45,7 @@ brew install --cask --adopt hawkiyc-research/tap/stein
 | --- | --- | --- | --- |
 | [Stein](https://github.com/hawkiyc-research/Stein#繁體中文) | 集中檢查並選擇性更新 Homebrew 安裝的 App、命令列工具與函式庫 | Apple 晶片、macOS 14 以上 | [Cask](Casks/stein.rb) |
 | [Session History Exporter](https://github.com/hawkiyc-research/session-history-exporter#中文說明) | 把 Mac 上的 ChatGPT（Codex）、Claude Code 與 Antigravity 對話紀錄匯出成 Markdown、JSON、CSV 或純文字 | Apple 晶片、macOS 14 以上 | [Cask](Casks/session-history-exporter.rb) |
+| [NotchFit](https://github.com/hawkiyc-research/NotchFit#繁體中文) | 把 MacBook 的選單列塗成黑色，讓瀏海融入其中，並把桌布排在選單列下方 | Apple 晶片、macOS 27 以上、有瀏海或動態島的 MacBook | [Cask](Casks/notchfit.rb) |
 
 ### 安裝 Stein
 
@@ -86,6 +87,25 @@ brew upgrade --cask hawkiyc-research/tap/session-history-exporter
 
 ```sh
 brew uninstall --cask hawkiyc-research/tap/session-history-exporter
+```
+
+### 安裝、更新或移除 NotchFit
+
+```sh
+brew install --cask hawkiyc-research/tap/notchfit
+```
+
+**首次啟動**　NotchFit 採用臨時簽章，未經 Apple 公證，macOS 會阻擋首次啟動，更新後也可能再次阻擋。請先核對檔案來源及[第一次打開的說明](https://github.com/hawkiyc-research/NotchFit#第一次打開)。偵測到檔案損毀或惡意軟體時，請停止使用。
+
+```sh
+brew update
+brew upgrade --cask hawkiyc-research/tap/notchfit
+```
+
+解除安裝前，請先在 NotchFit 選單關閉「Enabled」，把每個桌面切過一次，讓它們換回原本的桌布，再關閉「Launch at Login」。以下指令保留設定與處理好的桌布。加入 `--zap` 會把這些檔案一起移到垃圾桶，原始照片不受影響。
+
+```sh
+brew uninstall --cask hawkiyc-research/tap/notchfit
 ```
 
 ### 套件網站
@@ -157,7 +177,7 @@ brew install --cask --adopt hawkiyc-research/tap/stein
 
 In-app updates from 0.5.0 onward require Homebrew to manage both Stein and SteinUpdater. Reopen Stein, allow App Management for each app and background activity for Stein, then select Stein in the monitoring list.
 
-**[Browse the catalog](https://hawkiyc-research.github.io/homebrew-tap/en/)** · [Install and update Stein](https://hawkiyc-research.github.io/homebrew-tap/en/cask/stein/) · [Install and update Session History Exporter](https://hawkiyc-research.github.io/homebrew-tap/en/cask/session-history-exporter/)
+**[Browse the catalog](https://hawkiyc-research.github.io/homebrew-tap/en/)** · [Install and update Stein](https://hawkiyc-research.github.io/homebrew-tap/en/cask/stein/) · [Install and update Session History Exporter](https://hawkiyc-research.github.io/homebrew-tap/en/cask/session-history-exporter/) · [Install and update NotchFit](https://hawkiyc-research.github.io/homebrew-tap/en/cask/notchfit/)
 
 This third-party [Homebrew tap](https://docs.brew.sh/Taps) is maintained by [hawkiyc-research](https://github.com/hawkiyc-research). Each project hosts its own source, releases and downloads. This repository provides the package definitions Homebrew uses for installation and upgrades.
 
@@ -165,6 +185,7 @@ This third-party [Homebrew tap](https://docs.brew.sh/Taps) is maintained by [haw
 | --- | --- | --- | --- |
 | [Stein](https://github.com/hawkiyc-research/Stein#english) | Check and selectively update apps, command-line tools and libraries installed through Homebrew | Apple silicon, macOS 14 or later | [Cask](Casks/stein.rb) |
 | [Session History Exporter](https://github.com/hawkiyc-research/session-history-exporter#english) | Export local ChatGPT (Codex), Claude Code and Antigravity conversations to Markdown, JSON, CSV or plain text | Apple silicon, macOS 14 or later | [Cask](Casks/session-history-exporter.rb) |
+| [NotchFit](https://github.com/hawkiyc-research/NotchFit#english) | Hide the MacBook notch in a black menu bar, with the wallpaper fitted below it | Apple silicon, macOS 27 or later, a MacBook with a notch or the Dynamic Island | [Cask](Casks/notchfit.rb) |
 
 ### Install Stein
 
@@ -206,6 +227,25 @@ The following command preserves the app's preferences. Adding `--zap` removes th
 
 ```sh
 brew uninstall --cask hawkiyc-research/tap/session-history-exporter
+```
+
+### Install, update or remove NotchFit
+
+```sh
+brew install --cask hawkiyc-research/tap/notchfit
+```
+
+**First launch** — NotchFit is signed ad hoc and has not been notarized by Apple, so macOS blocks the first launch and may block it again after an update. Verify the source and review the [first launch guide](https://github.com/hawkiyc-research/NotchFit#first-launch). Stop if macOS reports malware or damage.
+
+```sh
+brew update
+brew upgrade --cask hawkiyc-research/tap/notchfit
+```
+
+Before uninstalling, turn off "Enabled" in the NotchFit menu and visit every desktop once so each gets its original wallpaper back, then turn off "Launch at Login". The following command preserves the settings and processed wallpapers. Adding `--zap` also moves them to the Trash. Your original photos are not affected.
+
+```sh
+brew uninstall --cask hawkiyc-research/tap/notchfit
 ```
 
 ### Package website

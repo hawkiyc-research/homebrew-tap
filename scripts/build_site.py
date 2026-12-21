@@ -56,9 +56,10 @@ class Page:
         return self.translations.get(item.path, {}).get(name) or getattr(item, name)
 
     def warnings_for(self, items):
+        notices = dict.fromkeys(self.warnings[item.path] for item in items if item.path in self.warnings)
         return "".join(
-            f'<aside class="warning"><div class="wrap">{svg("info")}<strong>{escape(self.warnings[item.path])}</strong></div></aside>'
-            for item in items if item.path in self.warnings
+            f'<aside class="warning"><div class="wrap">{svg("info")}<strong>{escape(text)}</strong></div></aside>'
+            for text in notices
         )
 
     def frame(self, path, title, desc, content):

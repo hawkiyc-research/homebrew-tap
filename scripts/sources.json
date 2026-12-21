@@ -10,7 +10,8 @@
       "Contents/Helpers/SteinAskPass.app/Contents/MacOS/SteinAskPass",
       "Contents/Library/LaunchAgents/app.stein.Stein.login.plist",
       "Contents/MacOS/SteinLogin"
-    ]
+    ],
+    "companion": "stein-updater"
   },
   "session-history-exporter": {
     "repository": "hawkiyc-research/session-history-exporter",
@@ -23,5 +24,18 @@
       "Contents/Resources/AppIcon.icns",
       "Contents/_CodeSignature/CodeResources"
     ]
+  },
+  "stein-updater": {
+    "repository": "hawkiyc-research/Stein",
+    "repository_id": 1502061953,
+    "asset": "SteinUpdater-{version}.zip",
+    "app": "SteinUpdater.app",
+    "bundle_id": "app.stein.SteinUpdater",
+    "minimum_macos": "14.0",
+    "required_files": [
+      "Contents/Resources/Stein.icns",
+      "Contents/_CodeSignature/CodeResources"
+    ],
+    "target": "#{HOMEBREW_PREFIX}/libexec/stein/SteinUpdater.app"
   }
 }

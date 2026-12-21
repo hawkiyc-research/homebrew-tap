@@ -1,8 +1,10 @@
 {
   "zh-Hant": {
-    "cask/stein": "目前 Stein 仍無法自我更新。請勿在 Stein 的更新清單中勾選並更新 Stein 本身。"
+    "cask/stein": "Stein 0.4.0 及更早版本請先完全結束，再從終端機更新。自 0.5.0 起，請透過 Homebrew 一起安裝 Stein 與 SteinUpdater，並分別允許「App 管理」。 Stein.app 和 SteinUpdater.app 均未經 Apple 公證。若系統提示無法驗證，請按「完成」，核對來源後到「系統設定 → 隱私權與安全性」，對受阻的 App 按「強制打開」。兩個 App 都可能遇到此提示。若系統指出惡意軟體或損毀，請停止安裝。更新後若需要重新授權，請重新進入「App 管理」並允許新版，再重試失敗項目。",
+    "cask/stein-updater": "Stein 0.4.0 及更早版本請先完全結束，再從終端機更新。自 0.5.0 起，請透過 Homebrew 一起安裝 Stein 與 SteinUpdater，並分別允許「App 管理」。 Stein.app 和 SteinUpdater.app 均未經 Apple 公證。若系統提示無法驗證，請按「完成」，核對來源後到「系統設定 → 隱私權與安全性」，對受阻的 App 按「強制打開」。兩個 App 都可能遇到此提示。若系統指出惡意軟體或損毀，請停止安裝。更新後若需要重新授權，請重新進入「App 管理」並允許新版，再重試失敗項目。"
   },
   "en": {
-    "cask/stein": "Stein cannot update itself yet. Do not update Stein from within the app."
+    "cask/stein": "Quit Stein 0.4.0 or earlier and upgrade from Terminal. From 0.5.0, install both Stein and SteinUpdater with Homebrew and allow each in App Management. Stein.app and SteinUpdater.app are not notarized. If Apple cannot verify either app, click Done, verify its source, then use Open Anyway in System Settings → Privacy & Security for that app. Stop if macOS reports malware or damage. After an update you may need to reopen App Management, allow the new version and retry failed items.",
+    "cask/stein-updater": "Quit Stein 0.4.0 or earlier and upgrade from Terminal. From 0.5.0, install both Stein and SteinUpdater with Homebrew and allow each in App Management. Stein.app and SteinUpdater.app are not notarized. If Apple cannot verify either app, click Done, verify its source, then use Open Anyway in System Settings → Privacy & Security for that app. Stop if macOS reports malware or damage. After an update you may need to reopen App Management, allow the new version and retry failed items."
   }
 }

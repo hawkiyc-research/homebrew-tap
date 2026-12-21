@@ -113,7 +113,13 @@ def read_cask(root, name, source):
     text = path.read_text(encoding="utf-8")
     template = f"https://github.com/{repository}/releases/download/v#{{version}}/"
     template += asset.replace("{version}", "#{version}")
-    for line in [f'cask "{name}" do', f'  url "{template}"', f'  app "{source["app"]}"']:
+    artifact = f'  app "{source["app"]}"'
+    if "target" in source:
+        artifact += f', target: "{source["target"]}"'
+    expected = [f'cask "{name}" do', f'  url "{template}"', artifact]
+    if "companion" in source:
+        expected.append(f'  depends_on cask: "hawkiyc-research/tap/{source["companion"]}"')
+    for line in expected:
         require(text.splitlines().count(line) == 1, "cask and source definition disagree")
     versions = re.findall(rf'^  version "({VERSION})"$', text, re.M)
     hashes = re.findall(rf'^  sha256 "({SHA})"$', text, re.M)
@@ -185,6 +191,34 @@ def worker_count(count):
     return min(requested, count, MAX_WORKERS, memory_limit, 2 * (os.cpu_count() or 1))
 
 
+def groups(sources):
+    used = set()
+    for name, source in sources.items():
+        companion = source.get("companion")
+        if companion:
+            require(companion in sources and companion != name, "missing companion")
+            require(not used.intersection((name, companion)), "ambiguous companion group")
+            used.update((name, companion))
+            for key in ("repository", "repository_id"):
+                require(source[key] == sources[companion][key], "companion must share a release")
+            yield (name, companion)
+
+
+def select_sources(sources, requested):
+    require(requested in sources, "unconfigured cask")
+    pairs = list(groups(sources))
+    names = next((pair for pair in pairs if requested in pair), (requested,))
+    return {name: sources[name] for name in names}
+
+
+def validate_groups(sources, updates):
+    for main, helper in groups(sources):
+        if main in updates or helper in updates:
+            require(main in updates and helper in updates, "incomplete paired update")
+            require(updates[main]["version"] == updates[helper]["version"], "release versions disagree")
+            require(updates[main]["sha256"] != updates[helper]["sha256"], "duplicate archive")
+
+
 def scan(root, sources, verify_current):
     updates = {}
     names = sorted(sources)
@@ -201,6 +235,7 @@ def scan(root, sources, verify_current):
                     raise RuntimeError(f"Failed to verify {name}") from error
                 if change:
                     updates[name] = change
+    validate_groups(sources, updates)
     return updates
 
 
@@ -218,6 +253,7 @@ def apply(root, sources, updates):
                       text, count=1, flags=re.M)
         changes[path] = re.sub(rf'^  sha256 "{pinned}"$', f'  sha256 "{checksum}"',
                                text, count=1, flags=re.M)
+    validate_groups(sources, updates)
     # Validate the full batch before changing any cask.
     for path, text in changes.items():
         path.write_text(text, encoding="utf-8")
@@ -234,8 +270,7 @@ def main():
     sources = json.loads(SOURCES.read_text(encoding="utf-8"))
     if args.command == "scan":
         if args.cask is not None:
-            require(args.cask in sources, "unconfigured cask")
-            sources = {args.cask: sources[args.cask]}
+            sources = select_sources(sources, args.cask)
         print(json.dumps(scan(ROOT, sources, args.verify_current), sort_keys=True, separators=(",", ":")))
     else:
         apply(ROOT, sources, json.load(sys.stdin))

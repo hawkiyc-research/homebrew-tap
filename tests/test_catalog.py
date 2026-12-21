@@ -63,16 +63,37 @@ class CatalogTests(unittest.TestCase):
             build_site.build(catalog.collect(self.root), out, {})
         return out
 
-    def test_stein_warning_precedes_content_on_catalog_and_stein_only(self):
+    def test_stein_notice_on_catalog_and_both_component_pages(self):
         self.add("Casks/stein.rb")
+        self.add("Casks/stein-updater.rb")
         self.add("Casks/other.rb")
         site = self.render()
-        for folder, text in (("", "目前 Stein 仍無法自我更新。請勿在 Stein 的更新清單中勾選並更新 Stein 本身。"), ("en", "Stein cannot update itself yet. Do not update Stein from within the app.")):
-            for path in ("", "cask/stein"):
+        for folder, text in (("", "Stein 0.4.0 及更早版本請先完全結束，再從終端機更新。自 0.5.0 起，請透過 Homebrew 一起安裝 Stein 與 SteinUpdater，並分別允許「App 管理」。"), ("en", "Quit Stein 0.4.0 or earlier and upgrade from Terminal. From 0.5.0, install both Stein and SteinUpdater with Homebrew and allow each in App Management.")):
+            for path in ("", "cask/stein", "cask/stein-updater"):
                 page = (site / folder / path / "index.html").read_text()
                 self.assertIn('<main><aside class="warning">', page)
                 self.assertLess(page.index(text), page.index("<h1>"))
+                self.assertEqual(page.count(text), 1)
+                self.assertEqual(page.count("Open Anyway" if folder else "強制打開"), 1)
+                self.assertIn("SteinUpdater.app", page)
+                self.assertIn("brew install --cask hawkiyc-research/tap/stein-updater hawkiyc-research/tap/stein", page)
+                if path:
+                    self.assertIn("brew uninstall --cask hawkiyc-research/tap/stein hawkiyc-research/tap/stein-updater", page)
             self.assertNotIn(text, (site / folder / "cask/other/index.html").read_text())
+
+    def test_companions_are_configurable_and_never_change_a_same_named_formula(self):
+        self.add("Casks/demo.rb")
+        self.add("Casks/satellite.rb")
+        self.add("Formula/demo.rb")
+        manifest = self.root / "sources.json"
+        source = {"repository": "owner/demo", "repository_id": 11}
+        manifest.write_text(json.dumps({"demo": dict(source, companion="satellite"), "satellite": source}))
+        with patch.object(catalog, "SOURCES", manifest):
+            items = {p.path: p for p in catalog.collect(self.root)}
+        for name in ("demo", "satellite"):
+            self.assertEqual(items["cask/" + name].command("install"),
+                             f"brew install --cask {catalog.TAP}/satellite {catalog.TAP}/demo")
+        self.assertEqual(items["formula/demo"].command("install"), f"brew install --formula {catalog.TAP}/demo")
 
     def test_discovery_does_not_depend_on_release_manifest_or_curated_icons(self):
         self.add("Casks/b/beam.rb")

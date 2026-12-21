@@ -1,7 +1,7 @@
 """Discover Homebrew packages and collect public, version-specific metadata."""
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 import hashlib
 import json
@@ -13,7 +13,7 @@ import sys
 import tempfile
 from urllib.parse import quote, unquote, urlsplit
 
-from .sync_casks import metadata, require, worker_count
+from .sync_casks import SOURCES, groups, metadata, require, worker_count
 
 TAP = "hawkiyc-research/tap"
 REPO = "https://github.com/hawkiyc-research/homebrew-tap"
@@ -37,6 +37,7 @@ class Package:
     tag: str
     disabled: bool
     deprecated: bool
+    components: tuple = ()
 
     @property
     def path(self):
@@ -44,7 +45,10 @@ class Package:
 
     def command(self, verb):
         head = " --HEAD" if self.version == "HEAD" and verb == "install" else ""
-        return f"brew {verb} --{self.kind}{head} {TAP}/{self.slug}"
+        names = self.components or (self.slug,)
+        if verb == "uninstall":
+            names = reversed(names)
+        return f"brew {verb} --{self.kind}{head} " + " ".join(f"{TAP}/{name}" for name in names)
 
 
 def discover(root, kind):
@@ -146,6 +150,16 @@ def collect(root):
                         f"Homebrew loaded a different definition of {slug}")
                 packages.append(package(kind, slug, path.relative_to(root).as_posix(), row))
             require(not pending, f"Homebrew did not resolve {sorted(pending)}")
+    # Discovery remains independent of the sync allowlist. Only pair two
+    # discovered casks which explicitly share a release in the manifest.
+    if SOURCES.is_file():
+        casks = {p.slug for p in packages if p.kind == "cask"}
+        pairs = {}
+        for main, companion in groups(json.loads(SOURCES.read_text(encoding="utf-8"))):
+            if {main, companion} <= casks:
+                pairs[main] = pairs[companion] = (companion, main)
+        packages = [replace(p, components=pairs[p.slug]) if p.kind == "cask" and p.slug in pairs
+                    else p for p in packages]
     return sorted(packages, key=lambda p: (p.title.casefold(), p.path))
 
 

@@ -1,6 +1,6 @@
 cask "stein" do
-  version "0.4.0"
-  sha256 "a6984b2b89f68292fdfe0c61e1622173b9c9ed0272df221d16fd0031a8571149"
+  version "0.5.0"
+  sha256 "6cdc030f4f66b5c0579986796811eb94f2c4a7280254e92384fb3e25b06fd4c8"
 
   url "https://github.com/hawkiyc-research/Stein/releases/download/v#{version}/Stein-#{version}.zip"
   name "Stein"
@@ -13,6 +13,7 @@ cask "stein" do
   end
 
   depends_on arch: :arm64
+  depends_on cask: "hawkiyc-research/tap/stein-updater"
   depends_on macos: :sonoma
 
   app "Stein.app"

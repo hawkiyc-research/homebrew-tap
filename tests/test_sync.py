@@ -21,6 +21,7 @@ class SyncTests(unittest.TestCase):
         self.sources = json.loads(sync.SOURCES.read_text())
         self.sources = {"stein": self.sources["stein"]}
         self.source = self.sources["stein"]
+        self.source.pop("companion")
         self.path = self.root / "Casks/stein.rb"
         _, text, current, pinned = sync.read_cask(sync.ROOT, "stein", self.source)
         self.original = text.replace(f'version "{current}"', 'version "0.3.9"').replace(pinned, "0" * 64)
@@ -168,7 +169,49 @@ class SyncTests(unittest.TestCase):
         with patch.dict(os.environ, TAP_SYNC_JOBS="2"):
             self.assertLessEqual(sync.worker_count(10), 2)
             with patch.object(sync, "scan_one", side_effect=lambda root, name, src, verify: rows[name]):
-                self.assertEqual(sync.scan(self.root, rows, False), {"b": rows["b"]})
+                self.assertEqual(sync.scan(self.root, {name: {} for name in rows}, False), {"b": rows["b"]})
+
+
+
+class PairedReleaseTests(unittest.TestCase):
+    def setUp(self):
+        self.all = json.loads(sync.SOURCES.read_text())
+        self.pair = sync.select_sources(self.all, "stein")
+
+    def test_selection_from_either_cask(self):
+        self.assertEqual(set(self.pair), {"stein", "stein-updater"})
+        self.assertEqual(sync.select_sources(self.all, "stein-updater"), self.pair)
+        self.assertEqual(list(sync.select_sources(self.all, "session-history-exporter")), ["session-history-exporter"])
+
+    def test_both_archives_required_before_any_write(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "Casks").mkdir()
+            originals = {}
+            for name, source in self.pair.items():
+                path, original, _, _ = sync.read_cask(sync.ROOT, name, source)
+                target = root / "Casks" / path.name
+                originals[target] = original
+                target.write_text(original)
+            main = {"version": "90.0.1", "sha256": "a" * 64}
+            helper = {**main, "sha256": "b" * 64}
+            for invalid in ({"stein": main}, {"stein-updater": helper},
+                            {"stein": main, "stein-updater": main},
+                            {"stein": main, "stein-updater": {**helper, "version": "90.0.2"}}):
+                with self.assertRaises(ValueError):
+                    sync.apply(root, self.all, invalid)
+                self.assertTrue(all(path.read_text() == text for path, text in originals.items()))
+            sync.apply(root, self.all, {"stein": main, "stein-updater": helper})
+            for name, source in self.pair.items():
+                self.assertEqual(sync.read_cask(root, name, source)[2], "90.0.1")
+
+    def test_missing_asset_or_changed_companion_path_stops_sync(self):
+        with patch.object(sync, "scan_one", side_effect=lambda root, name, *_:
+                          {"version": "90.0.1", "sha256": "a" * 64} if name == "stein" else None):
+            with self.assertRaises(ValueError):
+                sync.scan(sync.ROOT, self.pair, True)
+        with self.assertRaises(ValueError):
+            sync.read_cask(sync.ROOT, "stein-updater", {**self.pair["stein-updater"], "target": "/other"})
 
 
 if __name__ == "__main__":

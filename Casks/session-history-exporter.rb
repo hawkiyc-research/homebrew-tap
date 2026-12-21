@@ -22,8 +22,9 @@ cask "session-history-exporter" do
   zap trash: "~/Library/Preferences/local.sessionhistory.exporter.plist"
 
   caveats <<~EOS
-    This build is signed ad hoc and has not been notarized by Apple.
-    macOS blocks the first launch. After checking that you trust this release,
-    allow it with "Open Anyway" in System Settings > Privacy & Security.
+    This build is self-signed and has not been notarized by Apple.
+    macOS blocks the first launch, and once more after updating from 0.1.0.
+    After checking that you trust this release, allow it with "Open Anyway"
+    in System Settings > Privacy & Security. Later updates keep your approval.
   EOS
 end

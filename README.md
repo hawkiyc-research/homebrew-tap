@@ -76,7 +76,7 @@ brew uninstall --cask hawkiyc-research/tap/stein hawkiyc-research/tap/stein-upda
 brew install --cask hawkiyc-research/tap/session-history-exporter
 ```
 
-**首次啟動**　0.1.0 採用臨時簽章，未經 Apple 公證，macOS 會阻擋首次啟動。請先核對檔案來源及[首次開啟說明](https://github.com/hawkiyc-research/session-history-exporter#第一次開啟)。偵測到檔案損毀或惡意軟體時，請停止使用。
+**首次啟動**　從 0.1.1 起使用固定自簽憑證，未經 Apple 公證，macOS 會阻擋首次啟動。從 0.1.0 更新時需要再允許一次，之後用 Homebrew 更新會沿用你的允許。請先核對檔案來源及[首次開啟說明](https://github.com/hawkiyc-research/session-history-exporter#第一次開啟)。偵測到檔案損毀或惡意軟體時，請停止使用。
 
 ```sh
 brew update
@@ -216,7 +216,7 @@ brew uninstall --cask hawkiyc-research/tap/stein hawkiyc-research/tap/stein-upda
 brew install --cask hawkiyc-research/tap/session-history-exporter
 ```
 
-**First launch** — Version 0.1.0 is signed ad hoc and has not been notarized by Apple, so macOS blocks the first launch. Verify the source and review the [first launch guide](https://github.com/hawkiyc-research/session-history-exporter#first-launch). Stop if macOS reports malware or damage.
+**First launch** — From 0.1.1 on, the app is signed with a fixed self-signed certificate. It has not been notarized by Apple, so macOS blocks the first launch. Updating from 0.1.0 needs one more approval; later Homebrew updates keep it. Verify the source and review the [first launch guide](https://github.com/hawkiyc-research/session-history-exporter#first-launch). Stop if macOS reports malware or damage.
 
 ```sh
 brew update

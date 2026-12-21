@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import plistlib
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -67,6 +68,40 @@ def metadata(url, directory):
     return json.loads(path.read_bytes())
 
 
+def verify_signatures(archive, source):
+    """Verify the actual code and leaf certificate, never just the declared fingerprint."""
+    require(sys.platform == "darwin", "Stein release verification requires macOS")
+    with tempfile.TemporaryDirectory() as work:
+        dest = Path(work)
+        app = dest / source["app"]
+        # Extract only the validated bundle. Never follow archive links or
+        # restore ownership, special modes or extended attributes.
+        for entry in archive.infolist():
+            if not entry.filename.startswith(source["app"] + "/"):
+                continue
+            path = dest / entry.filename
+            if entry.is_dir():
+                path.mkdir(parents=True, exist_ok=True)
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(entry) as src, path.open("xb") as output:
+                shutil.copyfileobj(src, output, MIB)
+            if (entry.external_attr >> 16) & 0o111:
+                path.chmod(0o700)
+        targets = [(app, source["bundle_id"])]
+        if "Contents/MacOS/SteinLogin" in source["required_files"]:
+            targets.extend([(app / "Contents/MacOS/SteinLogin", source["bundle_id"] + ".login"),
+                            (app / "Contents/Helpers/SteinAskPass.app", source["bundle_id"] + ".askpass")])
+        for index, (path, identifier) in enumerate(targets):
+            prefix = str(dest / f"leaf-{index}-")
+            subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict",
+                            f'-R=identifier "{identifier}"', path], check=True, timeout=90)
+            subprocess.run(["/usr/bin/codesign", "--display", "--extract-certificates=" + prefix,
+                            path], check=True, timeout=30)
+            require(hashlib.sha256(Path(prefix + "0").read_bytes()).hexdigest() == source["signer_sha256"],
+                    "unexpected signing certificate")
+
+
 def verify_bundle(path, source, version):
     app = source["app"]
     with zipfile.ZipFile(path) as archive:
@@ -87,6 +122,13 @@ def verify_bundle(path, source, version):
         require(info["CFBundleShortVersionString"] == version, "bundle and tag versions differ")
         require(info["LSMinimumSystemVersion"] == source["minimum_macos"],
                 "minimum macOS changed; review the cask")
+        if "handoff_protocol" in source:
+            versions = info.get("SteinHandoffProtocols")
+            require(isinstance(versions, list) and all(type(v) is int and v > 0 for v in versions)
+                    and source["handoff_protocol"] in versions, "incompatible handoff protocol")
+            require("SteinLabPrefix" not in info and re.fullmatch(SHA, info.get("SteinSignerSHA256", "")),
+                    "missing signing metadata or lab build")
+            require(info["SteinSignerSHA256"] == source.get("signer_sha256"), "unexpected release signer")
         executable = info["CFBundleExecutable"]
         require(executable == app.removesuffix(".app"), "unexpected main executable")
         for relative in [f"Contents/MacOS/{executable}", *source["required_files"]]:
@@ -99,6 +141,8 @@ def verify_bundle(path, source, version):
                     require(binary.read(8) == bytes.fromhex("cffaedfe0c000001"),
                             "architecture changed; review the cask")
         require(archive.testzip() is None, "archive failed CRC checks")
+        if "handoff_protocol" in source:
+            verify_signatures(archive, source)
 
 
 def read_cask(root, name, source):
@@ -111,7 +155,9 @@ def read_cask(root, name, source):
     path = root / "Casks" / f"{name}.rb"
     require(path.is_file() and not path.is_symlink(), "expected a regular cask file")
     text = path.read_text(encoding="utf-8")
-    template = f"https://github.com/{repository}/releases/download/v#{{version}}/"
+    prefix = source.get("tag_prefix", "v")
+    require(re.fullmatch(r"(?:[a-z0-9]+-)*v", prefix), "unexpected tag prefix")
+    template = f"https://github.com/{repository}/releases/download/{prefix}#{{version}}/"
     template += asset.replace("{version}", "#{version}")
     artifact = f'  app "{source["app"]}"'
     if "target" in source:
@@ -127,6 +173,25 @@ def read_cask(root, name, source):
     return path, text, versions[0], hashes[0]
 
 
+def release_for(api, source, directory):
+    # The global "latest" release can belong to a different component. Search
+    # only the configured stable tag family, including infrequently changed apps.
+    if "tag_prefix" not in source:
+        return metadata(api + "/releases/latest", directory)
+    prefix = source["tag_prefix"]
+    pattern = re.compile(re.escape(prefix) + f"({VERSION})")
+    for page in range(1, 11):
+        rows = metadata(f"{api}/releases?per_page=30&page={page}", directory)
+        require(isinstance(rows, list) and len(rows) <= 30, "unexpected release response")
+        matches = [row for row in rows if row["draft"] is False and row["prerelease"] is False
+                   and pattern.fullmatch(row["tag_name"])]
+        if matches:
+            return max(matches, key=lambda row: version_key(row["tag_name"][len(prefix):]))
+        if len(rows) < 30:
+            break
+    raise ValueError(f"No stable {prefix} release in the last 300 entries")
+
+
 def scan_one(root, name, source, verify_current):
     _, _, current, pinned = read_cask(root, name, source)
     repo = source["repository"]
@@ -136,11 +201,12 @@ def scan_one(root, name, source, verify_current):
         project = metadata(api, directory)
         require(project["id"] == source["repository_id"] and project["full_name"] == repo
                 and project["private"] is False, "unexpected repository identity or visibility")
-        release = metadata(api + "/releases/latest", directory)
+        release = release_for(api, source, directory)
         require(release["draft"] is False and release["prerelease"] is False, "not a stable release")
         tag = release["tag_name"]
-        require(tag.startswith("v"), "expected a v-prefixed release tag")
-        version = tag[1:]
+        prefix = source.get("tag_prefix", "v")
+        require(tag.startswith(prefix), "unexpected release component")
+        version = tag[len(prefix):]
         require(version_key(version) >= version_key(current), "refusing a downgrade")
         filename = source["asset"].replace("{version}", version)
         assets = [a for a in release["assets"] if a["name"] == filename]
@@ -200,22 +266,37 @@ def groups(sources):
             require(not used.intersection((name, companion)), "ambiguous companion group")
             used.update((name, companion))
             for key in ("repository", "repository_id"):
-                require(source[key] == sources[companion][key], "companion must share a release")
+                require(source[key] == sources[companion][key], "companion must share a repository")
+            if "tag_prefix" in source or "tag_prefix" in sources[companion]:
+                require(source.get("tag_prefix") and sources[companion].get("tag_prefix") and
+                        source["tag_prefix"] != sources[companion]["tag_prefix"],
+                        "companion needs a separate tag prefix")
+            require(source.get("handoff_protocol") == sources[companion].get("handoff_protocol"),
+                    "incompatible protocol configuration")
+            require(source.get("signer_sha256") == sources[companion].get("signer_sha256"),
+                    "mismatched signer configuration")
             yield (name, companion)
 
 
 def select_sources(sources, requested):
     require(requested in sources, "unconfigured cask")
+    # Legacy groups still share one release. Independent tag families keep
+    # the install dependency but scan only the requested component.
     pairs = list(groups(sources))
-    names = next((pair for pair in pairs if requested in pair), (requested,))
-    return {name: sources[name] for name in names}
+    for pair in pairs:
+        if requested in pair and "tag_prefix" not in sources[requested]:
+            return {name: sources[name] for name in pair}
+    return {requested: sources[requested]}
 
 
 def validate_groups(sources, updates):
+    if len(sources) == 1:
+        return
     for main, helper in groups(sources):
-        if main in updates or helper in updates:
+        if "tag_prefix" not in sources[main] and (main in updates or helper in updates):
             require(main in updates and helper in updates, "incomplete paired update")
             require(updates[main]["version"] == updates[helper]["version"], "release versions disagree")
+        if main in updates and helper in updates:
             require(updates[main]["sha256"] != updates[helper]["sha256"], "duplicate archive")
 
 

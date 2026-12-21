@@ -22,6 +22,10 @@ class SyncTests(unittest.TestCase):
         self.sources = {"stein": self.sources["stein"]}
         self.source = self.sources["stein"]
         self.source.pop("companion")
+        self.source["signer_sha256"] = "a" * 64
+        verifier = patch.object(sync, "verify_signatures")
+        self.verifier = verifier.start()
+        self.addCleanup(verifier.stop)
         self.path = self.root / "Casks/stein.rb"
         _, text, current, pinned = sync.read_cask(sync.ROOT, "stein", self.source)
         self.original = text.replace(f'version "{current}"', 'version "0.3.9"').replace(pinned, "0" * 64)
@@ -37,6 +41,7 @@ class SyncTests(unittest.TestCase):
     def package(self, version="0.3.10", bundle=None, extra=None, arch="cffaedfe0c000001"):
         info = {"CFBundleIdentifier": self.source["bundle_id"], "CFBundleExecutable": "Stein",
                 "CFBundleShortVersionString": version, "LSMinimumSystemVersion": self.source["minimum_macos"]}
+        info.update(SteinSignerSHA256="a" * 64, SteinHandoffProtocols=[1])
         info.update(bundle or {})
         stream = io.BytesIO()
         with zipfile.ZipFile(stream, "w") as z:
@@ -60,8 +65,8 @@ class SyncTests(unittest.TestCase):
         repo = "https://api.github.com/repos/" + self.source["repository"]
         if url == repo:
             output.write_text(json.dumps(self.project))
-        elif url == repo + "/releases/latest":
-            output.write_text(json.dumps(self.release))
+        elif url == repo + "/releases?per_page=30&page=1":
+            output.write_text(json.dumps([self.release]))
         else:
             self.assertEqual(url, self.asset["browser_download_url"])
             output.write_bytes(self.data)
@@ -123,8 +128,22 @@ class SyncTests(unittest.TestCase):
         self.source["required_files"].append("Contents/missing")
         self.rejected()
 
+    def test_signing_identity_and_protocol(self):
+        self.assertIn("stein", self.scan())
+        self.verifier.assert_called_once()
+        self.verifier.reset_mock()
+        for change in ({"SteinSignerSHA256":"b"*64}, {"SteinLabPrefix":"test"},
+                       {"SteinHandoffProtocols":[True]}, {"SteinHandoffProtocols":[2]}):
+            self.package(bundle=change)
+            self.rejected()
+        self.verifier.assert_not_called()
+        self.package()
+        self.verifier.side_effect = ValueError("invalid signature")
+        self.rejected()
+
     def test_wrong_bundle(self):
-        for change in ({"CFBundleIdentifier": "other.app"}, {"CFBundleShortVersionString": "0.3.9"},
+        for change in ({"SteinHandoffProtocols":[True]}, {"SteinHandoffProtocols":[2]},
+                       {"SteinSignerSHA256":""}, {"SteinLabPrefix":"/private/tmp/lab"}, {"CFBundleIdentifier": "other.app"}, {"CFBundleShortVersionString": "0.3.9"},
                        {"LSMinimumSystemVersion": "99.0"}, {"CFBundleExecutable": "other"}):
             with self.subTest(change=change):
                 self.package(bundle=change)
@@ -173,45 +192,77 @@ class SyncTests(unittest.TestCase):
 
 
 
-class PairedReleaseTests(unittest.TestCase):
+class IndependentReleaseTests(unittest.TestCase):
     def setUp(self):
         self.all = json.loads(sync.SOURCES.read_text())
-        self.pair = sync.select_sources(self.all, "stein")
+        self.pair = {name: self.all[name] for name in ("stein", "stein-updater")}
 
-    def test_selection_from_either_cask(self):
-        self.assertEqual(set(self.pair), {"stein", "stein-updater"})
-        self.assertEqual(sync.select_sources(self.all, "stein-updater"), self.pair)
-        self.assertEqual(list(sync.select_sources(self.all, "session-history-exporter")), ["session-history-exporter"])
+    def test_both_sources_pin_one_real_identity(self):
+        pins = {entry["signer_sha256"] for entry in self.pair.values()}
+        self.assertEqual(len(pins), 1)
+        self.assertRegex(pins.pop(), r"^[a-f0-9]{64}$")
+        with patch.dict(self.pair["stein-updater"], signer_sha256="f"*64):
+            with self.assertRaises(ValueError):
+                sync.select_sources(self.pair, "stein-updater")
 
-    def test_both_archives_required_before_any_write(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "Casks").mkdir()
-            originals = {}
-            for name, source in self.pair.items():
-                path, original, _, _ = sync.read_cask(sync.ROOT, name, source)
-                target = root / "Casks" / path.name
-                originals[target] = original
-                target.write_text(original)
-            main = {"version": "90.0.1", "sha256": "a" * 64}
-            helper = {**main, "sha256": "b" * 64}
-            for invalid in ({"stein": main}, {"stein-updater": helper},
-                            {"stein": main, "stein-updater": main},
-                            {"stein": main, "stein-updater": {**helper, "version": "90.0.2"}}):
+    def test_targeted_scan_never_upgrades_sibling(self):
+        for name in self.all:
+            selected = sync.select_sources(self.all, name)
+            self.assertEqual(list(selected), [name])
+            with patch.object(sync, "scan_one", return_value=None) as scan:
+                self.assertEqual(sync.scan(sync.ROOT, selected, True), {})
+                self.assertEqual(scan.call_count, 1)
+
+    def test_stable_families_are_independent(self):
+        def release(tag, **kw):
+            return dict({"tag_name": tag, "draft": False, "prerelease": False}, **kw)
+        rows = [release("updater-v0.5.3"), release("v0.6.0"), release("v0.7.0", draft=True),
+                release("updater-v1.0.0", prerelease=True), release("v0.8.0-beta"), release("v0.5.9")]
+        with patch.object(sync, "metadata", return_value=rows):
+            self.assertEqual(sync.release_for("api", self.pair["stein"], None), rows[1])
+            self.assertEqual(sync.release_for("api", self.pair["stein-updater"], None), rows[0])
+        with patch.object(sync, "metadata", side_effect=[[rows[1]] * 30, [rows[0]]]):
+            self.assertEqual(sync.release_for("api", self.pair["stein-updater"], None), rows[0])
+        with patch.object(sync, "metadata", return_value=[rows[1]]):
+            with self.assertRaises(ValueError):
+                sync.release_for("api", self.pair["stein-updater"], None)
+        with patch.object(sync, "metadata", return_value=rows[0]) as get:
+            sync.release_for("api", self.all["session-history-exporter"], None)
+            get.assert_called_once_with("api/releases/latest", None)
+
+    def test_single_and_mixed_upgrades_preserve_other_receipts(self):
+        main = {"version": "90.0.1", "sha256": "a" * 64}
+        helper = {"version": "80.1.2", "sha256": "b" * 64}
+        for plan in ({"stein": main}, {"stein-updater": helper}, {"stein": main, "stein-updater": helper}):
+            with self.subTest(plan=plan), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / "Casks").mkdir()
+                for name, source in self.pair.items():
+                    path, original, _, _ = sync.read_cask(sync.ROOT, name, source)
+                    (root / "Casks" / path.name).write_text(original)
+                invalid = {"stein": main, "stein-updater": main}
                 with self.assertRaises(ValueError):
                     sync.apply(root, self.all, invalid)
-                self.assertTrue(all(path.read_text() == text for path, text in originals.items()))
-            sync.apply(root, self.all, {"stein": main, "stein-updater": helper})
-            for name, source in self.pair.items():
-                self.assertEqual(sync.read_cask(root, name, source)[2], "90.0.1")
+                with patch.object(sync, "scan_one", side_effect=lambda root, name, *_: plan.get(name)):
+                    self.assertEqual(sync.scan(root, self.pair, True), plan)
+                sync.apply(root, self.all, plan)
+                for name, source in self.pair.items():
+                    _, result, version, sha = sync.read_cask(root, name, source)
+                    _, original, old_version, old_sha = sync.read_cask(sync.ROOT, name, source)
+                    if name in plan:
+                        self.assertEqual((version,sha), (plan[name]["version"],plan[name]["sha256"]))
+                        self.assertEqual(result,original.replace(old_version,version).replace(old_sha,sha))
+                    else:
+                        self.assertEqual(result,original)
 
-    def test_missing_asset_or_changed_companion_path_stops_sync(self):
-        with patch.object(sync, "scan_one", side_effect=lambda root, name, *_:
-                          {"version": "90.0.1", "sha256": "a" * 64} if name == "stein" else None):
+    def test_cross_component_mixups_rejected(self):
+        for field, value in (("target","/other"), ("tag_prefix","v")):
             with self.assertRaises(ValueError):
-                sync.scan(sync.ROOT, self.pair, True)
-        with self.assertRaises(ValueError):
-            sync.read_cask(sync.ROOT, "stein-updater", {**self.pair["stein-updater"], "target": "/other"})
+                sync.read_cask(sync.ROOT, "stein-updater", {**self.pair["stein-updater"], field:value})
+        for field, value in (("repository_id",1), ("handoff_protocol",2), ("tag_prefix","v")):
+            with patch.dict(self.pair["stein-updater"], {field:value}):
+                with self.assertRaises(ValueError):
+                    sync.select_sources(self.pair, "stein")
 
 
 if __name__ == "__main__":

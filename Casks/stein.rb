@@ -1,6 +1,6 @@
 cask "stein" do
   version "0.5.0"
-  sha256 "218e457e25b99f93644d9c1b487e32a41ebc545d6897685d0d832116b7b13a69"
+  sha256 "a3a84836c5fbd52ae86d0c496d60c4452e377a28fd756006c1b3dc80ce9dc00c"
 
   url "https://github.com/hawkiyc-research/Stein/releases/download/v#{version}/Stein-#{version}.zip"
   name "Stein"
@@ -9,7 +9,8 @@ cask "stein" do
 
   livecheck do
     url :url
-    strategy :github_latest
+    regex(/^v(\d+\.\d+\.\d+)$/i)
+    strategy :github_releases
   end
 
   depends_on arch: :arm64
@@ -26,7 +27,7 @@ cask "stein" do
   ]
 
   caveats <<~EOS
-    This build is signed ad hoc and has not been notarized by Apple.
+    This build is self-signed and has not been notarized by Apple.
     macOS may block the first launch. Review the release before opening Stein.
     Quit Stein before upgrading it with Homebrew.
   EOS

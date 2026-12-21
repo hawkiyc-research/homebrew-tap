@@ -1,15 +1,16 @@
 cask "stein-updater" do
   version "0.5.0"
-  sha256 "ac92ba0cdfb58961d0b856fdbb040155fb6090d6cc950e2f77387584e753f6b3"
+  sha256 "133ab5221f952537891d7470e683a7954862ebe3dc50138bc4b169f8aaceb778"
 
-  url "https://github.com/hawkiyc-research/Stein/releases/download/v#{version}/SteinUpdater-#{version}.zip"
+  url "https://github.com/hawkiyc-research/Stein/releases/download/updater-v#{version}/SteinUpdater-#{version}.zip"
   name "SteinUpdater"
   desc "Companion that updates Stein through Homebrew after Stein quits"
   homepage "https://github.com/hawkiyc-research/Stein"
 
   livecheck do
     url :url
-    strategy :github_latest
+    regex(/^updater-v(\d+\.\d+\.\d+)$/i)
+    strategy :github_releases
   end
 
   depends_on arch: :arm64
@@ -22,6 +23,6 @@ cask "stein-updater" do
 
   caveats <<~EOS
     Installed with Stein. Open Stein to manage updates.
-    This build is signed ad hoc and has not been notarized by Apple.
+    This build is self-signed and has not been notarized by Apple.
   EOS
 end

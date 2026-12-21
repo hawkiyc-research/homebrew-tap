@@ -11,7 +11,10 @@
       "Contents/Library/LaunchAgents/app.stein.Stein.login.plist",
       "Contents/MacOS/SteinLogin"
     ],
-    "companion": "stein-updater"
+    "companion": "stein-updater",
+    "tag_prefix": "v",
+    "signer_sha256": "147c3075643d84f29a1b7a2b24fa0cf844bbed99f1633e15e867e57a521ef4e3",
+    "handoff_protocol": 1
   },
   "session-history-exporter": {
     "repository": "hawkiyc-research/session-history-exporter",
@@ -29,6 +32,9 @@
     "repository": "hawkiyc-research/Stein",
     "repository_id": 1502061953,
     "asset": "SteinUpdater-{version}.zip",
+    "tag_prefix": "updater-v",
+    "signer_sha256": "147c3075643d84f29a1b7a2b24fa0cf844bbed99f1633e15e867e57a521ef4e3",
+    "handoff_protocol": 1,
     "app": "SteinUpdater.app",
     "bundle_id": "app.stein.SteinUpdater",
     "minimum_macos": "14.0",

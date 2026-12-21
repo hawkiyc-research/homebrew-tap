@@ -151,7 +151,7 @@ def collect(root):
                 packages.append(package(kind, slug, path.relative_to(root).as_posix(), row))
             require(not pending, f"Homebrew did not resolve {sorted(pending)}")
     # Discovery remains independent of the sync allowlist. Only pair two
-    # discovered casks which explicitly share a release in the manifest.
+    # discovered casks which explicitly share an install command in the manifest.
     if SOURCES.is_file():
         casks = {p.slug for p in packages if p.kind == "cask"}
         pairs = {}

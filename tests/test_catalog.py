@@ -76,6 +76,8 @@ class CatalogTests(unittest.TestCase):
                 self.assertEqual(page.count(text), 1)
                 self.assertEqual(page.count("Open Anyway" if folder else "強制打開"), 1)
                 self.assertIn("SteinUpdater.app", page)
+                self.assertIn("independent versions" if folder else "版號可以不同", page)
+                self.assertIn("self-signed certificate" if folder else "固定自簽憑證", page)
                 self.assertIn("brew install --cask hawkiyc-research/tap/stein-updater hawkiyc-research/tap/stein", page)
                 if path:
                     self.assertIn("brew uninstall --cask hawkiyc-research/tap/stein hawkiyc-research/tap/stein-updater", page)

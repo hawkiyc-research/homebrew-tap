@@ -1,0 +1,8 @@
+{
+  "zh-Hant": {
+    "cask/stein": "目前 Stein 仍無法自我更新。請勿在 Stein 的更新清單中勾選並更新 Stein 本身。"
+  },
+  "en": {
+    "cask/stein": "Stein cannot update itself yet. Do not update Stein from within the app."
+  }
+}

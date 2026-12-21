@@ -63,6 +63,17 @@ class CatalogTests(unittest.TestCase):
             build_site.build(catalog.collect(self.root), out, {})
         return out
 
+    def test_stein_warning_precedes_content_on_catalog_and_stein_only(self):
+        self.add("Casks/stein.rb")
+        self.add("Casks/other.rb")
+        site = self.render()
+        for folder, text in (("", "目前 Stein 仍無法自我更新。請勿在 Stein 的更新清單中勾選並更新 Stein 本身。"), ("en", "Stein cannot update itself yet. Do not update Stein from within the app.")):
+            for path in ("", "cask/stein"):
+                page = (site / folder / path / "index.html").read_text()
+                self.assertIn('<main><aside class="warning">', page)
+                self.assertLess(page.index(text), page.index("<h1>"))
+            self.assertNotIn(text, (site / folder / "cask/other/index.html").read_text())
+
     def test_discovery_does_not_depend_on_release_manifest_or_curated_icons(self):
         self.add("Casks/b/beam.rb")
         self.add("Formula/b/beam.rb", revision=2)

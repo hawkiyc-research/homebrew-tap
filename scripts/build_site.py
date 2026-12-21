@@ -42,7 +42,8 @@ def output(path, text):
 
 
 class Page:
-    def __init__(self, lang, translations, icons, dates):
+    def __init__(self, lang, translations, icons, dates, warnings):
+        self.warnings = warnings[lang]
         self.lang = lang
         self.translations = translations if lang == "zh-Hant" else {}
         self.icons = icons
@@ -53,6 +54,12 @@ class Page:
 
     def field(self, item, name):
         return self.translations.get(item.path, {}).get(name) or getattr(item, name)
+
+    def warnings_for(self, items):
+        return "".join(
+            f'<aside class="warning"><div class="wrap">{svg("info")}<strong>{escape(self.warnings[item.path])}</strong></div></aside>'
+            for item in items if item.path in self.warnings
+        )
 
     def frame(self, path, title, desc, content):
         t = self.tr
@@ -135,7 +142,7 @@ class Page:
             tabs = f'<button data-filter="all" aria-pressed="true">{t("全部","All")}</button>'
             tabs += "".join(f'<button data-filter="{k}" aria-pressed="false">{k.title()}</button>' for k in kinds)
         empty = t("找不到符合的套件。", "No matching packages.") if items else t("目前沒有套件。", "No packages yet.")
-        content = f"""
+        content = self.warnings_for(items) + f"""
 <section class="hero"><div class="wrap">
   <h1>Homebrew Tap</h1>
   <p>{desc}</p>
@@ -183,7 +190,7 @@ class Page:
         if item.disabled:
             actions = actions[-1:]
         commands = "".join(f'<h3>{label}</h3>{self.command(item, verb)}' for verb, label in actions)
-        content = f"""
+        content = self.warnings_for([item]) + f"""
 <div class="wrap detail">
   <a class="back" href="../../">{svg("arrow")}{t("套件目錄","Packages")}</a>
   <div class="intro">{self.logo(item, True)}<div>
@@ -219,8 +226,9 @@ def build(items, destination, dates):
             shutil.copyfile(icon, target)
             icons.add(item.path)
     translations = json.loads((SITE / "zh-Hant.json").read_text(encoding="utf-8"))
+    warnings = json.loads((SITE / "warnings.json").read_text(encoding="utf-8"))
     for lang, folder in LANGS.items():
-        page = Page(lang, translations, icons, dates)
+        page = Page(lang, translations, icons, dates, warnings)
         base = destination / folder
         output(base / "index.html", page.index(items))
         for item in items:

@@ -79,12 +79,14 @@ class CatalogTests(unittest.TestCase):
                 self.assertEqual(page.count(text), 1)
                 guide = page.split("</aside>", 1)[0]
                 self.assertIn("⌘Q", guide)
-                self.assertIn(f"brew update\n{trust}\n"
+                self.assertIn("Starting with Stein 0.5.0" if folder else "從 Stein 0.5.0 起", guide)
+                self.assertIn("manually in Terminal" if folder else "手動執行", guide)
+                self.assertIn(f"{trust}\nbrew update\n"
                               "brew upgrade --cask hawkiyc-research/tap/stein</code>", guide)
                 self.assertIn("https://github.com/hawkiyc-research/Stein/releases/latest", guide)
                 self.assertIn("/Applications/Stein.app", guide)
                 self.assertIn("ZIP-only" if folder else "只複製 App", guide)
-                self.assertIn(f"brew update\n{trust}\n"
+                self.assertIn(f"{trust}\nbrew update\n"
                               "brew install --cask --adopt hawkiyc-research/tap/stein</code>", guide)
                 self.assertEqual(page.count("Open Anyway" if folder else "強制打開"), 1)
                 self.assertIn("SteinUpdater.app", page)
@@ -94,6 +96,8 @@ class CatalogTests(unittest.TestCase):
                 self.assertNotIn("brew install --cask hawkiyc-research/tap/stein-updater", page)
                 self.assertNotIn("brew install --cask --adopt hawkiyc-research/tap/stein-updater", page)
                 if path:
+                    self.assertIn(f"{trust}\nbrew update\nbrew upgrade --cask hawkiyc-research/tap/stein-updater "
+                                  "hawkiyc-research/tap/stein</code>", page)
                     self.assertIn("brew uninstall --cask hawkiyc-research/tap/stein hawkiyc-research/tap/stein-updater", page)
             other = (site / folder / "cask/other/index.html").read_text()
             self.assertNotIn(text, other)
@@ -113,8 +117,11 @@ class CatalogTests(unittest.TestCase):
             item = items["cask/" + name]
             self.assertEqual(item.command("install"),
                              f"brew trust --cask {catalog.TAP}/satellite\nbrew install --cask {catalog.TAP}/demo")
-            self.assertEqual(item.command("upgrade"), f"brew upgrade --cask {catalog.TAP}/satellite {catalog.TAP}/demo")
+            self.assertEqual(item.command("upgrade"),
+                             f"brew trust --cask {catalog.TAP}/satellite\nbrew update\n"
+                             f"brew upgrade --cask {catalog.TAP}/satellite {catalog.TAP}/demo")
             self.assertEqual(item.command("uninstall"), f"brew uninstall --cask {catalog.TAP}/demo {catalog.TAP}/satellite")
+        self.assertEqual(items["formula/demo"].command("upgrade"), f"brew update\nbrew upgrade --formula {catalog.TAP}/demo")
         self.assertEqual(items["formula/demo"].command("install"), f"brew install --formula {catalog.TAP}/demo")
 
     def test_discovery_does_not_depend_on_release_manifest_or_curated_icons(self):

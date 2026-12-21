@@ -1,7 +1,7 @@
 > [!WARNING]
-> **Stein 0.4.0 及更早版本不支援自我更新。** 先按 ⌘Q 結束 Stein，再依原本的安裝方式[從 Homebrew 或 ZIP 升級](#從舊版升級-stein)。只安裝 ZIP 的版本仍需自行更新。
+> **Stein 0.4.0 及更早版本不支援自我更新。** 請先按 ⌘Q 結束 Stein，再[手動升級 Homebrew 或 ZIP 版](#從舊版升級-stein)。從 Stein 0.5.0 起，只要 Stein 和 SteinUpdater 都由 Homebrew 管理，在 App 內確認更新後，Stein 就能自動升級並重新開啟。只安裝 ZIP 的版本仍需自行更新。
 >
-> **Stein 0.4.0 and earlier cannot update themselves.** Quit with ⌘Q, then [follow the Homebrew or ZIP steps](#upgrade-an-older-version-of-stein). ZIP-only installations still need manual updates.
+> **Stein 0.4.0 and earlier cannot update themselves.** Quit with ⌘Q, then [upgrade manually using the Homebrew or ZIP steps](#upgrade-an-older-version-of-stein). Starting with Stein 0.5.0, you can confirm updates in the app when Homebrew manages both Stein and SteinUpdater. Stein then upgrades itself and reopens automatically. ZIP-only installations still need manual updates.
 
 # hawkiyc-research Homebrew Tap
 
@@ -15,11 +15,11 @@
 
 **原本透過 Homebrew 安裝**
 
-在「終端機」更新套件清單，再信任 SteinUpdater 的 Cask。升級 Stein 時，Homebrew 會自動安裝 SteinUpdater。
+若你透過 Homebrew 安裝的是 Stein 0.4.0 或更早版本，請在「終端機」手動執行以下三行。先用 `brew trust` 信任 SteinUpdater 的 Cask。`brew update` 會刷新套件資訊，執行 `brew upgrade` 才會升級 Stein 並自動安裝 SteinUpdater。
 
 ```sh
-brew update
 brew trust --cask hawkiyc-research/tap/stein-updater
+brew update
 brew upgrade --cask hawkiyc-research/tap/stein
 ```
 
@@ -30,8 +30,8 @@ brew upgrade --cask hawkiyc-research/tap/stein
 **想改用 Homebrew 管理 ZIP 版？** 先確認剛換上的 Stein 來自官方發行版，且版本與組建編號都和目前 Cask 相同。保持 Stein 關閉，執行下列指令。若 Homebrew 回報不符，請停下來核對副本，勿強制覆蓋。
 
 ```sh
-brew update
 brew trust --cask hawkiyc-research/tap/stein-updater
+brew update
 brew install --cask --adopt hawkiyc-research/tap/stein
 ```
 
@@ -135,11 +135,11 @@ python3 -B scripts/sync_casks.py scan --verify-current
 
 **Installed with Homebrew**
 
-In Terminal, refresh the package list and trust the SteinUpdater cask. Homebrew installs SteinUpdater automatically when you upgrade Stein.
+If you installed Stein 0.4.0 or earlier with Homebrew, run these three commands manually in Terminal. First, use `brew trust` to trust the SteinUpdater cask. `brew update` refreshes package information. `brew upgrade` upgrades Stein and installs SteinUpdater automatically.
 
 ```sh
-brew update
 brew trust --cask hawkiyc-research/tap/stein-updater
+brew update
 brew upgrade --cask hawkiyc-research/tap/stein
 ```
 
@@ -150,8 +150,8 @@ brew upgrade --cask hawkiyc-research/tap/stein
 **Want Homebrew to manage your ZIP installation?** Check that the replacement is an official release with the same version and build number as the current cask. Keep Stein closed and run the commands below. If Homebrew reports a mismatch, stop and check your copy before proceeding.
 
 ```sh
-brew update
 brew trust --cask hawkiyc-research/tap/stein-updater
+brew update
 brew install --cask --adopt hawkiyc-research/tap/stein
 ```
 

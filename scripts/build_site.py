@@ -134,10 +134,8 @@ class Page:
 
     def command(self, item, verb="install"):
         command = item.command(verb)
-        if verb == "upgrade":
-            command = "brew update\n" + command
         action = {"install": "安裝", "upgrade": "更新", "uninstall": "移除"}[verb]
-        label = self.tr(f"複製{action}指令", f"Copy {verb} command")
+        label = self.tr(f"複製{action}指令", f"Copy {verb} commands" if "\n" in command else f"Copy {verb} command")
         return self.command_block(command, label)
 
     @staticmethod
@@ -212,7 +210,8 @@ class Page:
         if item.caveats:
             notes = (f'<aside class="notice"><h3>{svg("info")}{t("使用須知","Notes")}</h3>'
                      f'<p>{escape(self.field(item,"caveats"))}</p></aside>')
-        actions = [("install", t("安裝", "Install")), ("upgrade", t("更新", "Upgrade")),
+        upgrade = t("更新（已安裝兩個元件）", "Upgrade (both components installed)") if item.components else t("更新", "Upgrade")
+        actions = [("install", t("安裝", "Install")), ("upgrade", upgrade),
                    ("uninstall", t("移除", "Uninstall"))]
         if item.disabled:
             actions = actions[-1:]

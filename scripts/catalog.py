@@ -44,14 +44,20 @@ class Package:
         return f"{self.kind}/{self.slug}"
 
     def command(self, verb):
-        if verb == "install" and self.components:
-            companion, main = self.components
-            return f"brew trust --cask {TAP}/{companion}\nbrew install --cask {TAP}/{main}"
-        head = " --HEAD" if self.version == "HEAD" and verb == "install" else ""
+        lines = []
         names = self.components or (self.slug,)
-        if verb == "uninstall":
+        if self.components and verb in ("install", "upgrade"):
+            companion, main = self.components
+            lines.append(f"brew trust --cask {TAP}/{companion}")
+            if verb == "install":
+                names = (main,)
+        if verb == "upgrade":
+            lines.append("brew update")
+        elif verb == "uninstall":
             names = reversed(names)
-        return f"brew {verb} --{self.kind}{head} " + " ".join(f"{TAP}/{name}" for name in names)
+        head = " --HEAD" if self.version == "HEAD" and verb == "install" else ""
+        lines.append(f"brew {verb} --{self.kind}{head} " + " ".join(f"{TAP}/{name}" for name in names))
+        return "\n".join(lines)
 
 
 def discover(root, kind):

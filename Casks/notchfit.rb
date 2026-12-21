@@ -27,10 +27,10 @@ cask "notchfit" do
   ]
 
   caveats <<~EOS
-    This build is signed ad hoc and has not been notarized by Apple.
-    macOS blocks the first launch, and may do so again after each upgrade.
-    After checking that you trust this release, allow it with "Open Anyway"
-    in System Settings > Privacy & Security.
+    This build is self-signed and has not been notarized by Apple.
+    macOS blocks the first launch. After checking that you trust this release,
+    allow it with "Open Anyway" in System Settings > Privacy & Security.
+    Later upgrades keep that approval. Upgrading from 0.2.0 asks once more.
 
     Before uninstalling, turn off "Enabled" in the NotchFit menu and visit
     every desktop once to restore your wallpapers, then turn off

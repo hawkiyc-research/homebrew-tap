@@ -95,7 +95,7 @@ brew uninstall --cask hawkiyc-research/tap/session-history-exporter
 brew install --cask hawkiyc-research/tap/notchfit
 ```
 
-**首次啟動**　NotchFit 採用臨時簽章，未經 Apple 公證，macOS 會阻擋首次啟動，更新後也可能再次阻擋。請先核對檔案來源及[第一次打開的說明](https://github.com/hawkiyc-research/NotchFit#第一次打開)。偵測到檔案損毀或惡意軟體時，請停止使用。
+**首次啟動**　NotchFit 從 0.2.1 起使用固定自簽憑證，未經 Apple 公證，macOS 會阻擋首次啟動。允許後，透過 Homebrew 更新會沿用這次允許；從 0.2.0 更新時需要再允許一次。請先核對檔案來源及[第一次打開的說明](https://github.com/hawkiyc-research/NotchFit#第一次打開)。偵測到檔案損毀或惡意軟體時，請停止使用。
 
 ```sh
 brew update
@@ -235,7 +235,7 @@ brew uninstall --cask hawkiyc-research/tap/session-history-exporter
 brew install --cask hawkiyc-research/tap/notchfit
 ```
 
-**First launch** — NotchFit is signed ad hoc and has not been notarized by Apple, so macOS blocks the first launch and may block it again after an update. Verify the source and review the [first launch guide](https://github.com/hawkiyc-research/NotchFit#first-launch). Stop if macOS reports malware or damage.
+**First launch** — From 0.2.1 onward, NotchFit uses a stable self-signed certificate. It has not been notarized by Apple, so macOS blocks the first launch. Once allowed, updates through Homebrew keep that approval; updating from 0.2.0 asks once more. Verify the source and review the [first launch guide](https://github.com/hawkiyc-research/NotchFit#first-launch). Stop if macOS reports malware or damage.
 
 ```sh
 brew update

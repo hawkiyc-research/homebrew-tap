@@ -1,6 +1,6 @@
 cask "stein-updater" do
   version "0.5.0"
-  sha256 "e493788c182a46cdf73985a561a36f830ea575064a96df9e27023f4e272d986a"
+  sha256 "ac92ba0cdfb58961d0b856fdbb040155fb6090d6cc950e2f77387584e753f6b3"
 
   url "https://github.com/hawkiyc-research/Stein/releases/download/v#{version}/SteinUpdater-#{version}.zip"
   name "SteinUpdater"

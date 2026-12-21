@@ -1,6 +1,6 @@
 cask "stein" do
   version "0.5.0"
-  sha256 "6cdc030f4f66b5c0579986796811eb94f2c4a7280254e92384fb3e25b06fd4c8"
+  sha256 "a6076fdc13d167e2435b540bece1898a9c5cd2792cba08328f90a8a2393e06f6"
 
   url "https://github.com/hawkiyc-research/Stein/releases/download/v#{version}/Stein-#{version}.zip"
   name "Stein"

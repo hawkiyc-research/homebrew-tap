@@ -11,15 +11,23 @@ body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-dir
   background: var(--paper); color: var(--ink);
   font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 main { flex: 1; }
-.warning { background: #fff0d3; color: #683908; border-bottom: 1px solid #e7c88c; }
-.warning .wrap { display: flex; align-items: flex-start; gap: 10px; padding-block: 14px; }
-.warning .wrap > .i { flex: none; margin-top: 3px; }
+.warning { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 28px; padding: 18px 22px;
+  background: #fff3db; color: #683908; border: 1px solid #eed8ac; border-radius: 14px; }
+.warning > .i { margin-top: 3px; }
 .guide { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-.guide details { margin-top: 6px; }
-.guide summary { cursor: pointer; font-weight: 650; color: var(--green); }
-.guide summary:hover, .guide a { text-decoration: underline; }
-.guide p, .guide .cmd { margin-top: 8px; }
-.guide .precautions { border-top: 1px solid #e7c88c; padding-top: 8px; font-size: .9rem; }
+.guide strong { display: block; text-wrap: balance; }
+.guide p { color: #613e1f; font-size: .96rem; margin-top: 4px; }
+.guide details, .guide .cmd, .precautions { margin-top: 10px; }
+.guide section { margin-top: 16px; border-top: 1px solid #e7c88c; padding-top: 16px; }
+.guide h3 { font-size: 1rem; }
+.guide summary, .precautions summary { cursor: pointer; font-weight: 650; color: var(--green); font-size: .93rem; }
+summary:hover, .guide a { text-decoration: underline; text-underline-offset: 3px; }
+.setup, .before, .precautions p { font-size: .94rem; }
+.setup, .precautions p { margin-top: 10px; }
+.before { margin-bottom: 10px; }
+.hint { display: flex; gap: 6px; align-items: baseline; font-size: .9rem; color: #874707; margin-bottom: 10px;
+  text-wrap: balance; }
+.hint .i { align-self: flex-start; margin-top: 3px; }
 .wrap { width: min(1120px, 90%); margin-inline: auto; }
 [hidden] { display: none !important; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; }
@@ -90,6 +98,14 @@ li:hover { border-color: #96b4a4; }
 .more { color: var(--green); display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: .91rem; }
 .cmd { position: relative; display: flex; align-items: center; justify-content: space-between;
   background: #102f2a; color: #fffef4; padding: 7px 8px 7px 18px; border-radius: 11px; min-height: 58px; }
+.install { position: relative; min-width: 0; background: #102f2a; color: #fffef4; border-radius: 11px; }
+.install summary { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 18px;
+  cursor: pointer; font-size: .94rem; font-weight: 600; }
+.install summary::-webkit-details-marker { display: none; }
+.install .terminal { color: #86e0b3; }
+.install .arrow { margin-left: auto; transform: rotate(90deg); }
+.install[open] .arrow { transform: rotate(-90deg); }
+.install .cmd { padding-bottom: 14px; border-top: 1px solid #ffffff24; border-radius: 0 0 11px 11px; }
 li code { font-size: .85rem; }
 code { display: block; font: .93rem/1.68 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
   user-select: all; min-width: 0; padding-left: 1.45em; }
@@ -166,7 +182,9 @@ dd { text-align: right; font-weight: 550; }
   .title h3 { font-size: 1.32rem; }
   .intro h1 { width: 100%; }
   .intro p, .summary p { margin-left: -68px; margin-top: 18px; }
-  .summary .more { margin-left: -68px; }
+  .summary .more, .summary .hint { margin-left: -68px; }
+  .warning { padding: 14px; margin-bottom: 20px; gap: 8px; }
+  .guide details[open] { margin-left: calc(-1.15em - 8px); }
   .cmd { padding-left: 12px; }
   code, li code { font-size: .83rem; }
   .detail { padding-top: 20px; }

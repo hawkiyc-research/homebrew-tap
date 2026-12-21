@@ -55,12 +55,12 @@ class Page:
     def field(self, item, name):
         return self.translations.get(item.path, {}).get(name) or getattr(item, name)
 
-    def warnings_for(self, items):
-        paths = {item.path for item in items}
+    def notices_for(self, item):
+        return [n for n in self.warnings if not item.disabled and item.path in n["packages"]]
+
+    def upgrade_guides(self, notices):
         sections = []
-        for notice in self.warnings:
-            if paths.isdisjoint(notice["packages"]):
-                continue
+        for notice in notices:
             steps = []
             for step in notice["steps"]:
                 link = ""
@@ -73,16 +73,33 @@ class Page:
                     label = self.tr("複製指令", "Copy commands")
                     command = self.command_block(step["command"], label)
                 steps.append(
-                    f'<details><summary>{escape(step["label"])}</summary>'
-                    f'<p>{link}{escape(step["body"])}</p>{command}</details>'
+                    f'<section><h3>{escape(step["label"])}</h3>'
+                    f'<p>{link}{escape(step["body"])}</p>{command}</section>'
                 )
             sections.append(
-                f'<aside class="warning"><div class="wrap">{svg("info")}<div class="guide">'
-                f'<strong>{escape(notice["title"])}</strong> {escape(notice["intro"])}'
-                f'{"".join(steps)}<p>{escape(notice["after"])}</p>'
-                f'<p class="precautions">{escape(notice["details"])}</p></div></div></aside>'
+                f'<aside class="warning">{svg("info")}<div class="guide">'
+                f'<strong>{escape(notice["title"])}</strong><p>{escape(notice["intro"])}</p>'
+                f'<details><summary>{escape(notice["action"])}</summary>'
+                f'<p>{escape(notice["before"])}</p>{"".join(steps)}</details></div></aside>'
             )
         return "".join(sections)
+
+    def companion_redirect(self, main):
+        # Preserve existing bookmarks without listing a second product.
+        target = "../" + quote(main.slug, safe="") + "/"
+        title = escape(main.title)
+        return f"""<!doctype html>
+<html lang="{self.lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="refresh" content="0; url={target}">
+  <link rel="canonical" href="{target}">
+  <title>{title} · Homebrew Tap</title>
+</head>
+<body><a href="{target}">{title}</a></body>
+</html>"""
 
     def frame(self, path, title, desc, content):
         t = self.tr
@@ -146,13 +163,20 @@ class Page:
     def row(self, item):
         detail = self.tr("查看套件", "View package")
         desc = escape(self.field(item, "desc"))
+        hints = "".join(f'<span class="hint">{svg("info")}{escape(n["hint"])}</span>'
+                        for n in self.notices_for(item))
+        install = "" if item.disabled else self.command(item)
+        if install and item.components:
+            label = self.tr("安裝指令", "Installation commands")
+            install = (f'<details class="install"><summary>{svg("terminal")}{label}'
+                       f'{svg("arrow")}</summary>{install}</details>')
         return f"""<li data-kind="{item.kind}" data-slug="{item.slug}">
   <a class="summary" href="{item.path}/">{self.logo(item)}
     <div><div class="title"><h3>{escape(item.title)}</h3>{self.labels(item)}</div>
-      <p>{desc}</p><span class="more">{detail} {svg("arrow")}</span>
+      <p>{desc}</p>{hints}<span class="more">{detail} {svg("arrow")}</span>
     </div>
   </a>
-  {self.command(item) if not item.disabled else ""}
+  {install}
 </li>"""
 
     def index(self, items):
@@ -167,7 +191,7 @@ class Page:
             tabs = f'<button data-filter="all" aria-pressed="true">{t("全部","All")}</button>'
             tabs += "".join(f'<button data-filter="{k}" aria-pressed="false">{k.title()}</button>' for k in kinds)
         empty = t("找不到符合的套件。", "No matching packages.") if items else t("目前沒有套件。", "No packages yet.")
-        content = self.warnings_for(items) + f"""
+        content = f"""
 <section class="hero"><div class="wrap">
   <h1>Homebrew Tap</h1>
   <p>{desc}</p>
@@ -206,27 +230,38 @@ class Page:
                 links.append(link(project + "/releases/tag/" + quote(item.tag, safe=""), t("此版本", "Release tag")))
             links.append(link(project + "/releases", t("版本紀錄", "Release history")))
         links.append(link(REPO + "/blob/main/" + quote(item.source), t("套件定義", "Package definition")))
-        notes = ""
-        if item.caveats:
-            notes = (f'<aside class="notice"><h3>{svg("info")}{t("使用須知","Notes")}</h3>'
-                     f'<p>{escape(self.field(item,"caveats"))}</p></aside>')
-        upgrade = t("更新（已安裝兩個元件）", "Upgrade (both components installed)") if item.components else t("更新", "Upgrade")
-        actions = [("install", t("安裝", "Install")), ("upgrade", upgrade),
+        notices = self.notices_for(item)
+        actions = [("install", t("安裝", "Install")), ("upgrade", t("更新", "Upgrade")),
                    ("uninstall", t("移除", "Uninstall"))]
         if item.disabled:
             actions = actions[-1:]
-        commands = "".join(f'<h3>{label}</h3>{self.command(item, verb)}' for verb, label in actions)
-        content = self.warnings_for([item]) + f"""
+        commands = []
+        for verb, label in actions:
+            commands.append(f'<h3>{label}</h3>')
+            if verb == "upgrade":
+                commands.extend(f'<p class="before">{escape(n["upgrade"])}</p>' for n in notices)
+            commands.append(self.command(item, verb))
+            if verb == "install":
+                commands.extend(
+                    f'<p class="setup">{escape(n["after"])}</p>'
+                    f'<details class="precautions"><summary>{escape(n["help"])}</summary>'
+                    f'<p>{escape(n["details"])}</p></details>' for n in notices
+                )
+        if item.caveats and not notices:
+            commands.append(f'<aside class="notice"><h3>{svg("info")}{t("使用須知","Notes")}</h3>'
+                            f'<p>{escape(self.field(item,"caveats"))}</p></aside>')
+        content = f"""
 <div class="wrap detail">
   <a class="back" href="../../">{svg("arrow")}{t("套件目錄","Packages")}</a>
   <div class="intro">{self.logo(item, True)}<div>
     <div class="title"><h1>{name}</h1>{self.labels(item)}</div>
     <p>{escape(description)}</p>
   </div></div>
+  {self.upgrade_guides(notices)}
   <div class="columns">
     <section class="instructions">
       <div class="subhead"><h2>{t("Homebrew 指令","Homebrew commands")}</h2>{link(BREW,t("安裝 Homebrew","Install Homebrew"))}</div>
-      {commands}{notes}
+      {"".join(commands)}
     </section>
     <aside class="facts"><h2>{t("套件資訊","Package details")}</h2><dl>{facts}</dl>
       <div class="links">{"".join(links)}</div>
@@ -243,6 +278,11 @@ def build(items, destination, dates):
     assets.mkdir()
     for filename in ("site.css", "site.js", "parcel.svg", "valley.svg"):
         shutil.copyfile(SITE / filename, assets / filename)
+    # Only explicit cask pairs share a product page. Formulae can have the same slug.
+    by_path = {item.path: item for item in items}
+    aliases = {item.path: by_path["cask/" + item.components[1]] for item in items
+               if item.kind == "cask" and item.components and item.slug == item.components[0]}
+    items = [item for item in items if item.path not in aliases]
     icons = set()
     for item in items:
         icon = SITE / "icons" / (item.path + ".png")
@@ -259,6 +299,8 @@ def build(items, destination, dates):
         output(base / "index.html", page.index(items))
         for item in items:
             output(base / item.path / "index.html", page.detail(item))
+        for path, main in aliases.items():
+            output(base / path / "index.html", page.companion_redirect(main))
 
 
 def main():

@@ -63,56 +63,94 @@ class CatalogTests(unittest.TestCase):
             build_site.build(catalog.collect(self.root), out, {})
         return out
 
-    def test_stein_notice_on_catalog_and_both_component_pages(self):
-        self.add("Casks/stein.rb")
-        self.add("Casks/stein-updater.rb")
+    def test_stein_guidance_belongs_to_its_card_and_product_page(self):
+        self.add("Casks/stein.rb", name=["Stein"], version="0.5.0")
+        self.add("Casks/stein-updater.rb", name=["SteinUpdater"], version="9.4.3")
         self.add("Casks/other.rb")
         site = self.render()
         trust = "brew trust --cask hawkiyc-research/tap/stein-updater"
         install = f'<code dir="ltr">{trust}\nbrew install --cask hawkiyc-research/tap/stein</code>'
         for folder, text in (("", "Stein 0.4.0 及更早版本不支援自我更新。"),
                              ("en", "Stein 0.4.0 and earlier cannot update themselves.")):
-            for path in ("", "cask/stein", "cask/stein-updater"):
-                page = (site / folder / path / "index.html").read_text()
-                self.assertIn('<main><aside class="warning">', page)
-                self.assertLess(page.index(text), page.index("<h1>"))
-                self.assertEqual(page.count(text), 1)
-                guide = page.split("</aside>", 1)[0]
-                self.assertIn("⌘Q", guide)
-                self.assertIn("Starting with Stein 0.5.0" if folder else "從 Stein 0.5.0 起", guide)
-                self.assertIn("manually in Terminal" if folder else "手動執行", guide)
-                self.assertIn(f"{trust}\nbrew update\n"
-                              "brew upgrade --cask hawkiyc-research/tap/stein</code>", guide)
-                self.assertIn("https://github.com/hawkiyc-research/Stein/releases/latest", guide)
-                self.assertIn("/Applications/Stein.app", guide)
-                self.assertIn("ZIP-only" if folder else "只複製 App", guide)
-                self.assertIn(f"{trust}\nbrew update\n"
-                              "brew install --cask --adopt hawkiyc-research/tap/stein</code>", guide)
-                self.assertEqual(page.count("Open Anyway" if folder else "強制打開"), 1)
-                self.assertIn("SteinUpdater.app", page)
-                self.assertIn("independent versions" if folder else "版號可以不同", page)
-                self.assertIn("self-signed certificate" if folder else "固定自簽憑證", page)
-                self.assertEqual(page.count(install), 1 if path else 2)
-                self.assertNotIn("brew install --cask hawkiyc-research/tap/stein-updater", page)
-                self.assertNotIn("brew install --cask --adopt hawkiyc-research/tap/stein-updater", page)
-                if path:
-                    self.assertIn(f"{trust}\nbrew update\nbrew upgrade --cask hawkiyc-research/tap/stein-updater "
-                                  "hawkiyc-research/tap/stein</code>", page)
-                    self.assertIn("brew uninstall --cask hawkiyc-research/tap/stein hawkiyc-research/tap/stein-updater", page)
-            other = (site / folder / "cask/other/index.html").read_text()
+            root = site / folder
+            index = (root / "index.html").read_text()
+            self.assertEqual(index.count("<li "), 2)
+            self.assertIn('id="count" aria-live="polite">2</span>', index)
+            self.assertNotIn('class="warning"', index)
+            self.assertNotIn('data-slug="stein-updater"', index)
+            self.assertNotIn('href="cask/stein-updater/', index)
+            card = index.split('data-slug="stein">', 1)[1].split("</li>", 1)[0]
+            self.assertIn('href="cask/stein/"', card)
+            self.assertIn('class="hint"', card)
+            self.assertIn("0.4.0", card)
+            self.assertEqual(index.count("0.4.0"), 1)
+            self.assertIn('<details class="install"><summary>', card)
+            self.assertIn(install, card.split("</summary>")[1].split("</details>")[0])
+            page = (root / "cask/stein/index.html").read_text()
+            for html in (index, page):
+                self.assertEqual(html.count(install), 1)
+                self.assertNotIn("SteinUpdater", html)
+                self.assertNotIn("9.4.3", html)
+                self.assertNotIn("brew install --cask hawkiyc-research/tap/stein-updater", html)
+                self.assertNotIn("brew install --cask --adopt hawkiyc-research/tap/stein-updater", html)
+            self.assertLess(page.index("<h1>Stein</h1>"), page.index(text))
+            self.assertLess(page.index(text), page.index('class="instructions"'))
+            self.assertEqual(page.count(text), 1)
+            guide = page.split('<aside class="warning">')[1].split("</aside>")[0]
+            self.assertIn("⌘Q", guide)
+            self.assertIn("Starting with Stein 0.5.0" if folder else "從 0.5.0 起", guide)
+            self.assertIn("manually in Terminal" if folder else "手動執行", guide)
+            self.assertIn(f"{trust}\nbrew update\nbrew upgrade --cask hawkiyc-research/tap/stein</code>", guide)
+            self.assertIn("https://github.com/hawkiyc-research/Stein/releases/latest", guide)
+            self.assertIn("/Applications/Stein.app", guide)
+            self.assertIn("ZIP-only" if folder else "日後仍需手動下載", guide)
+            self.assertIn(f"{trust}\nbrew update\nbrew install --cask --adopt hawkiyc-research/tap/stein</code>", guide)
+            self.assertEqual(page.count("Open Anyway" if folder else "強制打開"), 1)
+            self.assertIn("self-signed certificate" if folder else "固定自簽憑證", page)
+            self.assertIn("App Management" if folder else "App 管理", page)
+            self.assertIn(f"{trust}\nbrew update\nbrew upgrade --cask hawkiyc-research/tap/stein-updater "
+                          "hawkiyc-research/tap/stein</code>", page)
+            self.assertIn("brew uninstall --cask hawkiyc-research/tap/stein hawkiyc-research/tap/stein-updater", page)
+            old = root / "cask/stein-updater/index.html"
+            redirect = old.read_text()
+            self.assertIn('http-equiv="refresh" content="0; url=../stein/"', redirect)
+            self.assertIn('name="robots" content="noindex"', redirect)
+            self.assertIn('<a href="../stein/">Stein</a>', redirect)
+            self.assertNotIn("brew trust", redirect)
+            self.assertNotIn("SteinUpdater", redirect)
+            self.assertEqual((old.parent / "../stein/").resolve(), (root / "cask/stein").resolve())
+            other = (root / "cask/other/index.html").read_text()
             self.assertNotIn(text, other)
             self.assertNotIn("brew trust", other)
             self.assertIn("brew install --cask hawkiyc-research/tap/other</code>", other)
+
+    def test_disabled_package_does_not_expose_install_instructions(self):
+        self.add("Casks/stein.rb", name=["Stein"], disabled=True, caveats="Disabled for testing")
+        self.add("Casks/stein-updater.rb")
+        site = self.render()
+        for page in ("index.html", "cask/stein/index.html"):
+            html = (site / page).read_text()
+            self.assertNotIn("brew install", html)
+            self.assertNotIn("brew upgrade", html)
+            self.assertNotIn("brew trust", html)
 
     def test_companions_are_configurable_and_never_change_a_same_named_formula(self):
         self.add("Casks/demo.rb")
         self.add("Casks/satellite.rb")
         self.add("Formula/demo.rb")
+        self.add("Formula/satellite.rb")
         manifest = self.root / "sources.json"
         source = {"repository": "owner/demo", "repository_id": 11}
         manifest.write_text(json.dumps({"demo": dict(source, companion="satellite"), "satellite": source}))
         with patch.object(catalog, "SOURCES", manifest):
             items = {p.path: p for p in catalog.collect(self.root)}
+            site = self.render()
+        index = (site / "en/index.html").read_text()
+        self.assertNotIn('href="cask/satellite/"', index)
+        for path in ("cask/demo", "formula/demo", "formula/satellite"):
+            self.assertIn(f'href="{path}/"', index)
+        self.assertIn('url=../demo/', (site / "en/cask/satellite/index.html").read_text())
+        self.assertNotIn('http-equiv="refresh"', (site / "en/formula/satellite/index.html").read_text())
         for name in ("demo", "satellite"):
             item = items["cask/" + name]
             self.assertEqual(item.command("install"),

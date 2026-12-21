@@ -2,61 +2,69 @@
   "zh-Hant": [
     {
       "packages": [
-        "cask/stein",
-        "cask/stein-updater"
+        "cask/stein"
       ],
+      "hint": "0.4.0 及更早版本需手動升級",
       "title": "Stein 0.4.0 及更早版本不支援自我更新。",
-      "intro": "從 Stein 0.5.0 起，只要 Stein 和 SteinUpdater 都由 Homebrew 管理，在 App 內確認更新後，Stein 就能自動升級並重新開啟。使用舊版時，請勿在更新清單勾選 Stein。等目前的更新完成，按 ⌘Q 完全結束 Stein。只關閉視窗仍會在背景執行。",
+      "intro": "從 0.5.0 起，透過 Homebrew 安裝 Stein 並勾選監控後，就能在 App 內確認更新。升級完成後，Stein 會自動重新開啟。",
+      "action": "查看舊版與 ZIP 版的升級步驟",
+      "before": "請勿在舊版的更新清單勾選 Stein。等其他更新完成後，按 ⌘Q 完全結束 Stein。只關閉視窗仍會在背景執行。",
       "steps": [
         {
-          "label": "原本透過 Homebrew 安裝",
-          "body": "若你透過 Homebrew 安裝的是 Stein 0.4.0 或更早版本，請在「終端機」手動執行以下三行。先用 brew trust 信任 SteinUpdater 的 Cask。brew update 會刷新套件資訊，執行 brew upgrade 才會升級 Stein 並自動安裝 SteinUpdater。",
+          "label": "透過 Homebrew 安裝的舊版",
+          "body": "請在「終端機」手動執行下列三行。第一行信任必要的相依套件，第二行更新套件資訊，第三行才會升級 Stein。",
           "command": "brew trust --cask hawkiyc-research/tap/stein-updater\nbrew update\nbrew upgrade --cask hawkiyc-research/tap/stein"
         },
         {
-          "label": "原本從 GitHub 下載 ZIP 安裝",
+          "label": "從 GitHub 下載的 ZIP 版",
           "link": "下載最新版 Stein ZIP",
           "url": "https://github.com/hawkiyc-research/Stein/releases/latest",
-          "body": "解壓縮後，用新版取代 /Applications/Stein.app，保留原本的設定資料夾。只複製 App 不會建立 Homebrew 安裝紀錄，即使升到 0.5.0 或更新版本，仍須自行下載以後的更新。"
+          "body": "解壓縮後，以新版取代 /Applications/Stein.app，保留設定資料夾。直接安裝 ZIP 的使用者日後仍需手動下載新版。"
         },
         {
-          "label": "想改用 Homebrew 管理 ZIP 版？",
-          "body": "先確認剛換上的 Stein 來自官方發行版，且版本與組建編號都和目前 Cask 相同。保持 Stein 關閉，執行下列指令。若 Homebrew 回報不符，請停下來核對副本，勿強制覆蓋。",
+          "label": "將 ZIP 版改由 Homebrew 管理",
+          "body": "先確認安裝的是官方發行版，且版本與組建編號都和目前的 Cask 相同。若 Homebrew 回報不符，請停下來核對副本，勿強制覆蓋。",
           "command": "brew trust --cask hawkiyc-research/tap/stein-updater\nbrew update\nbrew install --cask --adopt hawkiyc-research/tap/stein"
         }
       ],
-      "after": "全新安裝時，先用 brew trust 信任 SteinUpdater 的 Cask，再安裝 Stein，Homebrew 會自動安裝 SteinUpdater。重新開啟 Stein，分別允許兩個 App 的「App 管理」與 Stein 的「背景執行」，再於監控清單勾選 Stein。",
-      "details": "兩個元件的版號可以不同。Stein.app 和 SteinUpdater.app 使用固定自簽憑證，均未經 Apple 公證。首次啟動或更新時，macOS 可能分別阻擋兩個 App。若提示無法驗證，先按「完成」，核對來源與檔案後，只對信任的副本到「系統設定 → 隱私權與安全性」按「強制打開」。若系統指出惡意軟體或檔案損毀，請停止安裝。更新後若需重新授權，請重新進入「App 管理」允許新版，再回 Stein 重試失敗項目。"
+      "after": "請依序執行這兩行。Homebrew 會自動安裝相依套件。首次開啟時，依主畫面指示允許「App 管理」和「背景執行」，並在監控清單勾選 Stein。",
+      "upgrade": "若要在終端機更新 0.5.0 或更新版本，請先按 ⌘Q 結束 Stein。",
+      "help": "macOS 擋下啟動或要求重新授權時",
+      "details": "Stein 與隨附的更新工具使用固定自簽憑證，未經 Apple 公證。macOS 可能分別阻擋兩者。若顯示「Apple 無法驗證」，先按「完成」。確認來源可信且檔案與發行版相符後，到「系統設定 → 隱私權與安全性」對被阻擋的項目按「強制打開」。若系統指出有惡意軟體或檔案損毀，請停止安裝。更新後若需重新授權，請回到「App 管理」允許畫面提示的項目，再回 Stein 重試。"
     }
   ],
   "en": [
     {
       "packages": [
-        "cask/stein",
-        "cask/stein-updater"
+        "cask/stein"
       ],
+      "hint": "Upgrade 0.4.0 and earlier manually",
       "title": "Stein 0.4.0 and earlier cannot update themselves.",
-      "intro": "Starting with Stein 0.5.0, you can confirm updates in the app when Homebrew manages both Stein and SteinUpdater. Stein then upgrades itself and reopens automatically. Leave Stein unchecked in the old update list. Wait for the current batch to finish, then quit Stein with ⌘Q. Closing the window leaves it running in the background.",
+      "intro": "Starting with Stein 0.5.0, you can approve updates in the app if you installed it with Homebrew and selected Stein for monitoring. Stein reopens automatically after updating.",
+      "action": "Upgrade an older version or a ZIP installation",
+      "before": "Leave Stein unchecked in the old update list. Wait for other updates to finish, then quit Stein with ⌘Q. Closing the window leaves it running in the background.",
       "steps": [
         {
-          "label": "Installed with Homebrew",
-          "body": "If you installed Stein 0.4.0 or earlier with Homebrew, run these three commands manually in Terminal. First, use brew trust to trust the SteinUpdater cask. brew update refreshes package information. brew upgrade upgrades Stein and installs SteinUpdater automatically.",
+          "label": "Older Homebrew installation",
+          "body": "Run these three commands manually in Terminal. The first trusts the required dependency. The second refreshes package information. The third upgrades Stein.",
           "command": "brew trust --cask hawkiyc-research/tap/stein-updater\nbrew update\nbrew upgrade --cask hawkiyc-research/tap/stein"
         },
         {
           "label": "Installed from a GitHub ZIP",
           "link": "Download the latest Stein ZIP",
           "url": "https://github.com/hawkiyc-research/Stein/releases/latest",
-          "body": "Extract it and replace /Applications/Stein.app. Keep the settings folder intact. Copying the app alone does not register it with Homebrew. Even on 0.5.0 or later, ZIP-only installations need new downloads for future updates."
+          "body": "Extract the download and replace /Applications/Stein.app. Keep the settings folder. ZIP-only installations still require manual downloads for future updates."
         },
         {
-          "label": "Want Homebrew to manage your ZIP installation?",
-          "body": "Check that the replacement is an official release with the same version and build number as the current cask. Keep Stein closed and run the commands below. If Homebrew reports a mismatch, stop and check your copy before proceeding.",
+          "label": "Switch a ZIP installation to Homebrew",
+          "body": "Check that you have an official release with the same version and build number as the current cask. If Homebrew reports a mismatch, stop and check your copy before proceeding.",
           "command": "brew trust --cask hawkiyc-research/tap/stein-updater\nbrew update\nbrew install --cask --adopt hawkiyc-research/tap/stein"
         }
       ],
-      "after": "For a new installation, use brew trust for the SteinUpdater cask first, then install Stein. Homebrew installs SteinUpdater automatically. Reopen Stein, allow App Management for each app and background activity for Stein, then select Stein in the monitoring list.",
-      "details": "The components have independent versions. Stein.app and SteinUpdater.app share a stable self-signed certificate. Neither is notarized by Apple. macOS may block each app separately on first launch or after an update. If Apple cannot verify an app, click Done and verify the release and source. For a trusted copy, choose Open Anyway in System Settings → Privacy & Security. Stop if macOS reports malware or damage. If approval is needed again after upgrading, reopen App Management, allow the new version and retry failed items in Stein."
+      "after": "Run both commands in order. Homebrew installs the dependency automatically. On first launch, follow the prompts to allow App Management and background activity, then select Stein for monitoring.",
+      "upgrade": "Quit Stein with ⌘Q before upgrading version 0.5.0 or later in Terminal.",
+      "help": "If macOS blocks launch or asks for permission again",
+      "details": "Stein and its bundled update tool use a stable self-signed certificate. Neither is notarized by Apple. macOS may block each separately. If Apple cannot verify an app, click Done. After verifying the source and release files, choose Open Anyway for that item in System Settings → Privacy & Security. Stop if macOS reports malware or damage. If approval is needed again, reopen App Management, allow the indicated items and retry in Stein."
     }
   ]
 }

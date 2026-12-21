@@ -7,10 +7,6 @@
     "desc": "把 Mac 上的 ChatGPT（Codex）、Claude Code 與 Antigravity 對話紀錄匯出成 Markdown、JSON、CSV 或純文字。全程離線，可以逐則選擇要匯出的範圍。",
     "caveats": "此版本採用臨時簽章，未經 Apple 公證，macOS 會阻擋首次啟動。請先核對發行檔來源，再到「系統設定 → 隱私權與安全性」按「強制打開」。"
   },
-  "cask/stein-updater": {
-    "desc": "Stein 的更新工具。等主程式結束後，透過 Homebrew 更新並重新開啟 Stein。",
-    "caveats": "請與 Stein 一起安裝，並為兩個 App 分別開啟「App 管理」。此版本使用固定自簽憑證，未經 Apple 公證。"
-  },
   "cask/notchfit": {
     "desc": "把 MacBook 的選單列塗成黑色，讓瀏海融入其中，並把桌布排在選單列下方。照片、縮放方式與填充色照常在系統設定調整。",
     "caveats": "此版本採用臨時簽章，未經 Apple 公證，macOS 會阻擋首次啟動，升級後也可能再次阻擋。請先核對發行檔來源，再到「系統設定 → 隱私權與安全性」按「強制打開」。解除安裝前，請先在 NotchFit 選單關閉「Enabled」，把每個桌面切過一次以換回原本的桌布，再關閉「Launch at Login」。"

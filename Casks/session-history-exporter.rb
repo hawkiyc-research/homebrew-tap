@@ -1,6 +1,6 @@
 cask "session-history-exporter" do
-  version "0.1.0"
-  sha256 "1ed394fbb32894ae26fdd1049f169dddc7acb2a6e9bad4a1d9cf879e0304e22b"
+  version "0.1.1"
+  sha256 "2e8deaa8ac0f2519758ebdde007bb01ea0dedd1648932cf74fb6187da02443ce"
 
   url "https://github.com/hawkiyc-research/session-history-exporter/releases/download/v#{version}/SessionHistoryExporter-#{version}.zip"
   name "Session History Exporter"

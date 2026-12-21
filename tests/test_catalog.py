@@ -68,12 +68,22 @@ class CatalogTests(unittest.TestCase):
         self.add("Casks/stein-updater.rb")
         self.add("Casks/other.rb")
         site = self.render()
-        for folder, text in (("", "Stein 0.4.0 及更早版本請先完全結束，再從終端機更新。自 0.5.0 起，請透過 Homebrew 一起安裝 Stein 與 SteinUpdater，並分別允許「App 管理」。"), ("en", "Quit Stein 0.4.0 or earlier and upgrade from Terminal. From 0.5.0, install both Stein and SteinUpdater with Homebrew and allow each in App Management.")):
+        for folder, text in (("", "Stein 0.4.0 及更早版本不支援自我更新。"),
+                             ("en", "Stein 0.4.0 and earlier cannot update themselves.")):
             for path in ("", "cask/stein", "cask/stein-updater"):
                 page = (site / folder / path / "index.html").read_text()
                 self.assertIn('<main><aside class="warning">', page)
                 self.assertLess(page.index(text), page.index("<h1>"))
                 self.assertEqual(page.count(text), 1)
+                guide = page.split("</aside>", 1)[0]
+                self.assertIn("⌘Q", guide)
+                self.assertIn("brew update\nbrew install --cask hawkiyc-research/tap/stein-updater\n"
+                              "brew upgrade --cask hawkiyc-research/tap/stein</code>", guide)
+                self.assertIn("https://github.com/hawkiyc-research/Stein/releases/latest", guide)
+                self.assertIn("/Applications/Stein.app", guide)
+                self.assertIn("ZIP-only" if folder else "只複製 App", guide)
+                self.assertIn("brew install --cask --adopt hawkiyc-research/tap/stein-updater "
+                              "hawkiyc-research/tap/stein", guide)
                 self.assertEqual(page.count("Open Anyway" if folder else "強制打開"), 1)
                 self.assertIn("SteinUpdater.app", page)
                 self.assertIn("independent versions" if folder else "版號可以不同", page)

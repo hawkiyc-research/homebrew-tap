@@ -12,8 +12,14 @@ body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-dir
   font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 main { flex: 1; }
 .warning { background: #fff0d3; color: #683908; border-bottom: 1px solid #e7c88c; }
-.warning .wrap { display: flex; align-items: center; gap: 10px; padding-block: 14px; }
-.warning .i { flex: none; }
+.warning .wrap { display: flex; align-items: flex-start; gap: 10px; padding-block: 14px; }
+.warning .wrap > .i { flex: none; margin-top: 3px; }
+.guide { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.guide details { margin-top: 6px; }
+.guide summary { cursor: pointer; font-weight: 650; color: var(--green); }
+.guide summary:hover, .guide a { text-decoration: underline; }
+.guide p, .guide .cmd { margin-top: 8px; }
+.guide .precautions { border-top: 1px solid #e7c88c; padding-top: 8px; font-size: .9rem; }
 .wrap { width: min(1120px, 90%); margin-inline: auto; }
 [hidden] { display: none !important; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; }

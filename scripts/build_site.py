@@ -56,11 +56,33 @@ class Page:
         return self.translations.get(item.path, {}).get(name) or getattr(item, name)
 
     def warnings_for(self, items):
-        notices = dict.fromkeys(self.warnings[item.path] for item in items if item.path in self.warnings)
-        return "".join(
-            f'<aside class="warning"><div class="wrap">{svg("info")}<strong>{escape(text)}</strong></div></aside>'
-            for text in notices
-        )
+        paths = {item.path for item in items}
+        sections = []
+        for notice in self.warnings:
+            if paths.isdisjoint(notice["packages"]):
+                continue
+            steps = []
+            for step in notice["steps"]:
+                link = ""
+                if "url" in step:
+                    if not step["url"].startswith("https://github.com/"):
+                        raise ValueError("Expected a GitHub download link")
+                    link = f'<a href="{escape(step["url"])}">{escape(step["link"])}</a> · '
+                command = ""
+                if "command" in step:
+                    label = self.tr("複製指令", "Copy commands")
+                    command = self.command_block(step["command"], label)
+                steps.append(
+                    f'<details><summary>{escape(step["label"])}</summary>'
+                    f'<p>{link}{escape(step["body"])}</p>{command}</details>'
+                )
+            sections.append(
+                f'<aside class="warning"><div class="wrap">{svg("info")}<div class="guide">'
+                f'<strong>{escape(notice["title"])}</strong> {escape(notice["intro"])}'
+                f'{"".join(steps)}<p>{escape(notice["after"])}</p>'
+                f'<p class="precautions">{escape(notice["details"])}</p></div></div></aside>'
+            )
+        return "".join(sections)
 
     def frame(self, path, title, desc, content):
         t = self.tr
@@ -116,6 +138,10 @@ class Page:
             command = "brew update\n" + command
         action = {"install": "安裝", "upgrade": "更新", "uninstall": "移除"}[verb]
         label = self.tr(f"複製{action}指令", f"Copy {verb} command")
+        return self.command_block(command, label)
+
+    @staticmethod
+    def command_block(command, label):
         return f"""<div class="cmd"><code dir="ltr">{escape(command)}</code>
 <button type="button" class="copy-btn" hidden aria-label="{label}" title="{label}">{svg("copy")}{svg("check")}</button></div>"""
 

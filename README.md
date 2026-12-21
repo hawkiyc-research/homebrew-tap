@@ -15,11 +15,11 @@
 
 **原本透過 Homebrew 安裝**
 
-在「終端機」依序執行下列指令，先安裝 SteinUpdater，再升級 Stein。
+在「終端機」更新套件清單，再信任 SteinUpdater 的 Cask。升級 Stein 時，Homebrew 會自動安裝 SteinUpdater。
 
 ```sh
 brew update
-brew install --cask hawkiyc-research/tap/stein-updater
+brew trust --cask hawkiyc-research/tap/stein-updater
 brew upgrade --cask hawkiyc-research/tap/stein
 ```
 
@@ -31,7 +31,8 @@ brew upgrade --cask hawkiyc-research/tap/stein
 
 ```sh
 brew update
-brew install --cask --adopt hawkiyc-research/tap/stein-updater hawkiyc-research/tap/stein
+brew trust --cask hawkiyc-research/tap/stein-updater
+brew install --cask --adopt hawkiyc-research/tap/stein
 ```
 
 從 0.5.0 起，只有透過 Homebrew 管理 Stein 與 SteinUpdater，才能在 App 內更新。重新開啟 Stein，分別允許兩個 App 的「App 管理」與 Stein 的「背景執行」，再於監控清單勾選 Stein。
@@ -47,10 +48,11 @@ brew install --cask --adopt hawkiyc-research/tap/stein-updater hawkiyc-research/
 
 ### 安裝 Stein
 
-請先安裝 [Homebrew](https://brew.sh/)。以下指令會自動加入這個 Tap 並安裝 Stein。依 Homebrew 的[信任機制](https://docs.brew.sh/Tap-Trust)，使用完整名稱即可將信任範圍限於這兩個 Cask。
+請先安裝 [Homebrew](https://brew.sh/)。第一行只信任 SteinUpdater 的 Cask，無須[信任整個 Tap](https://docs.brew.sh/Tap-Trust)。第二行安裝 Stein 時，Homebrew 會自動加入這個 Tap，並一併安裝 SteinUpdater。若 Homebrew 要求確認，請先核對來源與套件名稱。
 
 ```sh
-brew install --cask hawkiyc-research/tap/stein-updater hawkiyc-research/tap/stein
+brew trust --cask hawkiyc-research/tap/stein-updater
+brew install --cask hawkiyc-research/tap/stein
 ```
 
 > 從 0.5.0 起，Stein.app 和 SteinUpdater.app 沿用同一張自簽憑證，各有獨立的 App 識別碼。兩者均未經 Apple 公證。首次啟動或更新後，macOS 可能分別阻擋這兩個 App。若提示「Apple 無法驗證」，先按「完成」。確認來源可信且檔案與發行版相符後，前往「系統設定 → 隱私權與安全性」，在被攔下的 App 旁按「強制打開」，再確認「打開」。另一個 App 若被阻擋，請核對名稱後再操作一次。若系統指出含有惡意軟體或檔案已損毀，請停止安裝。 [Apple 安全開啟指引](https://support.apple.com/zh-tw/102445)
@@ -133,11 +135,11 @@ python3 -B scripts/sync_casks.py scan --verify-current
 
 **Installed with Homebrew**
 
-Run these commands in Terminal to install SteinUpdater first and then upgrade Stein.
+In Terminal, refresh the package list and trust the SteinUpdater cask. Homebrew installs SteinUpdater automatically when you upgrade Stein.
 
 ```sh
 brew update
-brew install --cask hawkiyc-research/tap/stein-updater
+brew trust --cask hawkiyc-research/tap/stein-updater
 brew upgrade --cask hawkiyc-research/tap/stein
 ```
 
@@ -149,7 +151,8 @@ brew upgrade --cask hawkiyc-research/tap/stein
 
 ```sh
 brew update
-brew install --cask --adopt hawkiyc-research/tap/stein-updater hawkiyc-research/tap/stein
+brew trust --cask hawkiyc-research/tap/stein-updater
+brew install --cask --adopt hawkiyc-research/tap/stein
 ```
 
 In-app updates from 0.5.0 onward require Homebrew to manage both Stein and SteinUpdater. Reopen Stein, allow App Management for each app and background activity for Stein, then select Stein in the monitoring list.
@@ -165,10 +168,11 @@ This third-party [Homebrew tap](https://docs.brew.sh/Taps) is maintained by [haw
 
 ### Install Stein
 
-Install [Homebrew](https://brew.sh/) first. This command adds the tap and installs Stein. With Homebrew’s [tap trust model](https://docs.brew.sh/Tap-Trust), the fully qualified names scope trust to these two casks.
+Install [Homebrew](https://brew.sh/) first. The first command trusts only the SteinUpdater cask. You don’t need to [trust the entire tap](https://docs.brew.sh/Tap-Trust). The second command adds the tap and installs Stein along with its dependency, SteinUpdater. If Homebrew prompts for confirmation, check the source and package names before accepting.
 
 ```sh
-brew install --cask hawkiyc-research/tap/stein-updater hawkiyc-research/tap/stein
+brew trust --cask hawkiyc-research/tap/stein-updater
+brew install --cask hawkiyc-research/tap/stein
 ```
 
 > From 0.5.0 onward, Stein.app and SteinUpdater.app have distinct bundle IDs and share a stable self-signed certificate. Neither app is notarized by Apple. macOS may block each separately at first launch or after an update. If Apple cannot verify the app, click Done. Check the source and release files. Only if you trust that copy, go to System Settings → Privacy & Security, click Open Anyway next to the blocked app and confirm Open. If the other app is blocked, check its name and repeat. Stop if macOS reports malware or damage. [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445)

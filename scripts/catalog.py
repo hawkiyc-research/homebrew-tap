@@ -44,6 +44,9 @@ class Package:
         return f"{self.kind}/{self.slug}"
 
     def command(self, verb):
+        if verb == "install" and self.components:
+            companion, main = self.components
+            return f"brew trust --cask {TAP}/{companion}\nbrew install --cask {TAP}/{main}"
         head = " --HEAD" if self.version == "HEAD" and verb == "install" else ""
         names = self.components or (self.slug,)
         if verb == "uninstall":

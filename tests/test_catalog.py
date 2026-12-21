@@ -68,6 +68,8 @@ class CatalogTests(unittest.TestCase):
         self.add("Casks/stein-updater.rb")
         self.add("Casks/other.rb")
         site = self.render()
+        trust = "brew trust --cask hawkiyc-research/tap/stein-updater"
+        install = f'<code dir="ltr">{trust}\nbrew install --cask hawkiyc-research/tap/stein</code>'
         for folder, text in (("", "Stein 0.4.0 及更早版本不支援自我更新。"),
                              ("en", "Stein 0.4.0 and earlier cannot update themselves.")):
             for path in ("", "cask/stein", "cask/stein-updater"):
@@ -77,21 +79,26 @@ class CatalogTests(unittest.TestCase):
                 self.assertEqual(page.count(text), 1)
                 guide = page.split("</aside>", 1)[0]
                 self.assertIn("⌘Q", guide)
-                self.assertIn("brew update\nbrew install --cask hawkiyc-research/tap/stein-updater\n"
+                self.assertIn(f"brew update\n{trust}\n"
                               "brew upgrade --cask hawkiyc-research/tap/stein</code>", guide)
                 self.assertIn("https://github.com/hawkiyc-research/Stein/releases/latest", guide)
                 self.assertIn("/Applications/Stein.app", guide)
                 self.assertIn("ZIP-only" if folder else "只複製 App", guide)
-                self.assertIn("brew install --cask --adopt hawkiyc-research/tap/stein-updater "
-                              "hawkiyc-research/tap/stein", guide)
+                self.assertIn(f"brew update\n{trust}\n"
+                              "brew install --cask --adopt hawkiyc-research/tap/stein</code>", guide)
                 self.assertEqual(page.count("Open Anyway" if folder else "強制打開"), 1)
                 self.assertIn("SteinUpdater.app", page)
                 self.assertIn("independent versions" if folder else "版號可以不同", page)
                 self.assertIn("self-signed certificate" if folder else "固定自簽憑證", page)
-                self.assertIn("brew install --cask hawkiyc-research/tap/stein-updater hawkiyc-research/tap/stein", page)
+                self.assertEqual(page.count(install), 1 if path else 2)
+                self.assertNotIn("brew install --cask hawkiyc-research/tap/stein-updater", page)
+                self.assertNotIn("brew install --cask --adopt hawkiyc-research/tap/stein-updater", page)
                 if path:
                     self.assertIn("brew uninstall --cask hawkiyc-research/tap/stein hawkiyc-research/tap/stein-updater", page)
-            self.assertNotIn(text, (site / folder / "cask/other/index.html").read_text())
+            other = (site / folder / "cask/other/index.html").read_text()
+            self.assertNotIn(text, other)
+            self.assertNotIn("brew trust", other)
+            self.assertIn("brew install --cask hawkiyc-research/tap/other</code>", other)
 
     def test_companions_are_configurable_and_never_change_a_same_named_formula(self):
         self.add("Casks/demo.rb")
@@ -103,8 +110,11 @@ class CatalogTests(unittest.TestCase):
         with patch.object(catalog, "SOURCES", manifest):
             items = {p.path: p for p in catalog.collect(self.root)}
         for name in ("demo", "satellite"):
-            self.assertEqual(items["cask/" + name].command("install"),
-                             f"brew install --cask {catalog.TAP}/satellite {catalog.TAP}/demo")
+            item = items["cask/" + name]
+            self.assertEqual(item.command("install"),
+                             f"brew trust --cask {catalog.TAP}/satellite\nbrew install --cask {catalog.TAP}/demo")
+            self.assertEqual(item.command("upgrade"), f"brew upgrade --cask {catalog.TAP}/satellite {catalog.TAP}/demo")
+            self.assertEqual(item.command("uninstall"), f"brew uninstall --cask {catalog.TAP}/demo {catalog.TAP}/satellite")
         self.assertEqual(items["formula/demo"].command("install"), f"brew install --formula {catalog.TAP}/demo")
 
     def test_discovery_does_not_depend_on_release_manifest_or_curated_icons(self):

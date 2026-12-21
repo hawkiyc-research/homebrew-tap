@@ -10,8 +10,8 @@
       "steps": [
         {
           "label": "原本透過 Homebrew 安裝",
-          "body": "在「終端機」依序執行下列指令，先安裝 SteinUpdater，再升級 Stein。",
-          "command": "brew update\nbrew install --cask hawkiyc-research/tap/stein-updater\nbrew upgrade --cask hawkiyc-research/tap/stein"
+          "body": "在「終端機」更新套件清單，再信任 SteinUpdater 的 Cask。升級 Stein 時，Homebrew 會自動安裝 SteinUpdater。",
+          "command": "brew update\nbrew trust --cask hawkiyc-research/tap/stein-updater\nbrew upgrade --cask hawkiyc-research/tap/stein"
         },
         {
           "label": "原本從 GitHub 下載 ZIP 安裝",
@@ -22,10 +22,10 @@
         {
           "label": "想改用 Homebrew 管理 ZIP 版？",
           "body": "先確認剛換上的 Stein 來自官方發行版，且版本與組建編號都和目前 Cask 相同。保持 Stein 關閉，執行下列指令。若 Homebrew 回報不符，請停下來核對副本，勿強制覆蓋。",
-          "command": "brew update\nbrew install --cask --adopt hawkiyc-research/tap/stein-updater hawkiyc-research/tap/stein"
+          "command": "brew update\nbrew trust --cask hawkiyc-research/tap/stein-updater\nbrew install --cask --adopt hawkiyc-research/tap/stein"
         }
       ],
-      "after": "從 0.5.0 起，只有透過 Homebrew 管理 Stein 與 SteinUpdater，才能在 App 內更新。重新開啟 Stein，分別允許兩個 App 的「App 管理」與 Stein 的「背景執行」，再於監控清單勾選 Stein。",
+      "after": "從 0.5.0 起，只有透過 Homebrew 管理 Stein 與 SteinUpdater，才能在 App 內更新。全新安裝時，先用 brew trust 信任 SteinUpdater 的 Cask，再安裝 Stein，Homebrew 會自動安裝 SteinUpdater。重新開啟 Stein，分別允許兩個 App 的「App 管理」與 Stein 的「背景執行」，再於監控清單勾選 Stein。",
       "details": "兩個元件的版號可以不同。Stein.app 和 SteinUpdater.app 使用固定自簽憑證，均未經 Apple 公證。首次啟動或更新時，macOS 可能分別阻擋兩個 App。若提示無法驗證，先按「完成」，核對來源與檔案後，只對信任的副本到「系統設定 → 隱私權與安全性」按「強制打開」。若系統指出惡意軟體或檔案損毀，請停止安裝。更新後若需重新授權，請重新進入「App 管理」允許新版，再回 Stein 重試失敗項目。"
     }
   ],
@@ -40,8 +40,8 @@
       "steps": [
         {
           "label": "Installed with Homebrew",
-          "body": "Run these commands in Terminal to install SteinUpdater first and then upgrade Stein.",
-          "command": "brew update\nbrew install --cask hawkiyc-research/tap/stein-updater\nbrew upgrade --cask hawkiyc-research/tap/stein"
+          "body": "In Terminal, refresh the package list and trust the SteinUpdater cask. Homebrew installs SteinUpdater automatically when you upgrade Stein.",
+          "command": "brew update\nbrew trust --cask hawkiyc-research/tap/stein-updater\nbrew upgrade --cask hawkiyc-research/tap/stein"
         },
         {
           "label": "Installed from a GitHub ZIP",
@@ -52,10 +52,10 @@
         {
           "label": "Want Homebrew to manage your ZIP installation?",
           "body": "Check that the replacement is an official release with the same version and build number as the current cask. Keep Stein closed and run the commands below. If Homebrew reports a mismatch, stop and check your copy before proceeding.",
-          "command": "brew update\nbrew install --cask --adopt hawkiyc-research/tap/stein-updater hawkiyc-research/tap/stein"
+          "command": "brew update\nbrew trust --cask hawkiyc-research/tap/stein-updater\nbrew install --cask --adopt hawkiyc-research/tap/stein"
         }
       ],
-      "after": "In-app updates from 0.5.0 onward require Homebrew to manage both Stein and SteinUpdater. Reopen Stein, allow App Management for each app and background activity for Stein, then select Stein in the monitoring list.",
+      "after": "In-app updates from 0.5.0 onward require Homebrew to manage both Stein and SteinUpdater. For a new installation, use brew trust for the SteinUpdater cask first, then install Stein. Homebrew installs SteinUpdater automatically. Reopen Stein, allow App Management for each app and background activity for Stein, then select Stein in the monitoring list.",
       "details": "The components have independent versions. Stein.app and SteinUpdater.app share a stable self-signed certificate. Neither is notarized by Apple. macOS may block each app separately on first launch or after an update. If Apple cannot verify an app, click Done and verify the release and source. For a trusted copy, choose Open Anyway in System Settings → Privacy & Security. Stop if macOS reports malware or damage. If approval is needed again after upgrading, reopen App Management, allow the new version and retry failed items in Stein."
     }
   ]

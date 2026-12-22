@@ -60,7 +60,13 @@ brew install --cask hawkiyc-research/tap/stein
 >
 > 「強制打開」只處理啟動限制。請另行檢查兩個 App 的「App 管理」以及 Stein 的「背景執行」。從舊版臨時簽章轉換到固定自簽憑證，或日後更換簽署身分時，macOS 可能要求重新授權。若需要重新授權，請離開再進入「App 管理」，允許新版元件，再回 Stein 重試未完成的更新。
 
-**已允許「App 管理」，重開機後仍收到「已防止修改 App」通知？** 首次設定時，Stein 和 SteinUpdater 會在更新前分別要求授權。macOS 可能在你允許前就建立兩則通知，等到下次登入才顯示或再次顯示。請先核對「系統設定 → 隱私權與安全性 → App 管理」和 Stein 主畫面的兩項燈號。若兩項都已允許，且沒有更新遭拒，可在「通知中心」逐一清除相關舊通知。若清除後又出現或更新遭拒，請[依步驟檢查權限和更新結果](https://github.com/hawkiyc-research/Stein#授權後仍出現-app-管理警示)。
+**已允許「App 管理」，重開機後仍收到「已防止修改 App」通知？**
+
+無論透過哪種方式安裝 Stein，都可能收到 macOS 的「App 管理」通知。首次設定時，Stein 會在更新前要求授權。即使使用 ZIP 版或自行從原始碼建置，也可能看到這則通知。
+
+Homebrew 會一併安裝 `Stein.app` 和 `SteinUpdater.app`。macOS 將兩者視為獨立的 App，兩者各自要求「App 管理」權限，因此你可能收到兩則通知，每個 App 各一則。
+
+macOS 可能在你允許前就建立通知，等到下次登入才顯示或再次顯示。請核對「系統設定 → 隱私權與安全性 → App 管理」的開關和 Stein 主畫面的對應燈號。若權限都已允許，且沒有更新遭拒，可在「通知中心」逐一清除相關舊通知。若清除後又出現或更新遭拒，請[依步驟檢查權限和更新結果](https://github.com/hawkiyc-research/Stein#授權後仍出現-app-管理警示)。
 
 ### 更新或移除 Stein
 
@@ -202,7 +208,13 @@ brew install --cask hawkiyc-research/tap/stein
 >
 > Open Anyway only affects launching the app. Check App Management separately for both apps, and Background Activity for Stein. The first migration from an ad hoc build or a change of signing identity may require fresh approval. If prompted again, reopen App Management, allow the new version and retry unfinished updates in Stein.
 
-**Still seeing App Management alerts after restarting your Mac?** Stein and SteinUpdater each request access during setup, before the first update. macOS may create both alerts before you grant access and show them for the first time or again at the next login. Check both entries in System Settings → Privacy & Security → App Management and both indicators in Stein. If access is allowed and no update was blocked, clear the matching old alerts individually in Notification Center. If an alert returns or an update is blocked, [check permissions and the update result](https://github.com/hawkiyc-research/Stein#app-management-alerts-after-approval).
+**Still seeing App Management alerts after restarting your Mac?**
+
+You may see a macOS App Management notification no matter how you installed Stein. Stein requests access during setup, before the first update. This also applies to ZIP installations and builds from source.
+
+Homebrew installs both `Stein.app` and `SteinUpdater.app`. macOS treats them as separate apps. Each requests App Management access independently, so you may see two notifications, one for each app.
+
+macOS may create a notification before you grant access and show it for the first time or again at the next login. Check System Settings → Privacy & Security → App Management and the corresponding indicators in Stein. If access is allowed and no update was blocked, clear the matching old alerts individually in Notification Center. If an alert returns or an update is blocked, [check permissions and the update result](https://github.com/hawkiyc-research/Stein#app-management-alerts-after-approval).
 
 ### Update or remove Stein
 

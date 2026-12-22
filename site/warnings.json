@@ -32,13 +32,13 @@
       "help": "macOS 擋下啟動或要求重新授權時",
       "details": "Stein 與隨附的更新工具使用固定自簽憑證，未經 Apple 公證。macOS 可能分別阻擋兩者。若顯示「Apple 無法驗證」，先按「完成」。確認來源可信且檔案與發行版相符後，到「系統設定 → 隱私權與安全性」對被阻擋的項目按「強制打開」。若系統指出有惡意軟體或檔案損毀，請停止安裝。更新後若需重新授權，請回到「App 管理」允許畫面提示的項目，再回 Stein 重試。",
       "alert": {
-        "hint": "已授權，重開機後仍收到警示？",
+        "hint": "所有安裝方式都可能收到「App 管理」通知",
         "title": "授權後仍出現 App 管理警示",
-        "intro": "首次設定時，Stein 會先向 macOS 要求「App 管理」權限，讓你在開始更新前完成授權。Homebrew 版的 Stein 和隨附的更新工具會分別提出要求，因此你可能看到「已防止『Stein.app』在你的 Mac 上修改 App」，以及更新工具的另一則通知。macOS 可能在你允許前就建立通知，直到重新登入或重開機後才顯示，或再次顯示同一則通知。光看橫幅無法判斷權限是否已失效或更新是否失敗。",
+        "intro": "無論透過哪種方式安裝 Stein，包括 Homebrew、GitHub 發行版 ZIP 或自行從原始碼建置，都可能收到 macOS 的「App 管理」通知。Stein 在首次設定時就會要求這項權限，因此即使尚未執行更新，你也可能看到「已防止『Stein.app』在你的 Mac 上修改 App」。\n\nHomebrew 會一併安裝 Stein 和更新工具。macOS 將兩者視為獨立的 App，兩者各自要求授權，因此你可能收到兩則通知，每個 App 各一則。\n\nmacOS 可能在你按下允許前就建立通知，直到重新登入或重開機後才第一次顯示，也可能再次顯示同一則舊通知。單憑橫幅無法判斷權限是否已失效或更新是否失敗。",
         "steps": [
           {
             "label": "先核對目前的權限",
-            "body": "到「系統設定 → 隱私權與安全性 → App 管理」核對開關，再回 Stein 主畫面查看「App 管理」燈號。Homebrew 版請核對兩項，單獨安裝 ZIP 版只需核對 Stein。"
+            "body": "到「系統設定 → 隱私權與安全性 → App 管理」核對開關，再回 Stein 主畫面查看「App 管理」燈號。Homebrew 版請核對兩項。若只安裝了 Stein，請核對 Stein 這一項。"
           },
           {
             "label": "權限已開且更新未遭拒",
@@ -85,13 +85,13 @@
       "help": "If macOS blocks launch or asks for permission again",
       "details": "Stein and its bundled update tool use a stable self-signed certificate. Neither is notarized by Apple. macOS may block each separately. If Apple cannot verify an app, click Done. After verifying the source and release files, choose Open Anyway for that item in System Settings → Privacy & Security. Stop if macOS reports malware or damage. If approval is needed again, reopen App Management, allow the indicated items and retry in Stein.",
       "alert": {
-        "hint": "Still seeing alerts after approval?",
+        "hint": "App Management alerts can appear with any installation method",
         "title": "App Management alerts after approval",
-        "intro": "Stein requests App Management access during setup so you can grant it before the first update. With Homebrew, Stein and its update helper each ask separately. You may see two alerts saying macOS prevented an app from modifying apps on your Mac. macOS can create these alerts before you grant access, then show them for the first time or display them again when you sign in or restart. A banner alone cannot tell you whether access was revoked or an update failed.",
+        "intro": "You may see a macOS App Management notification no matter how you installed Stein, including through Homebrew, from a GitHub release ZIP or from source. Stein requests access during setup, so even before you run an update, macOS may say it prevented Stein.app from modifying apps on your Mac.\n\nHomebrew installs both Stein and its update helper. macOS treats them as separate apps. Each requests access independently, so you may see two notifications, one for each app.\n\nmacOS may create a notification before you grant access and first show it when you sign in again or restart your Mac. It can also display an earlier notification again. The banner alone cannot tell you whether access was revoked or an update failed.",
         "steps": [
           {
             "label": "Check current access",
-            "body": "Check System Settings → Privacy & Security → App Management, then check the App Management indicators on the Stein home screen. Check both entries for Homebrew installations and only Stein for a standalone ZIP installation."
+            "body": "Check System Settings → Privacy & Security → App Management, then check the indicators on the Stein home screen. For Homebrew, check both entries. If you installed Stein alone, check only Stein."
           },
           {
             "label": "If access is allowed and no update was blocked",

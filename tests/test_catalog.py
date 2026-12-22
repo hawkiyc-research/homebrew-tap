@@ -135,10 +135,15 @@ class CatalogTests(unittest.TestCase):
         self.add("Casks/other.rb")
         site = self.render()
         for folder, hint, title, phrases in (
-            ("", "已授權，重開機後仍收到警示？", "授權後仍出現 App 管理警示",
-             ("允許前", "重新登入或重開機", "App 管理", "ZIP", "通知中心", "清除後又出現", "更新遭拒")),
-            ("en", "Still seeing alerts after approval?", "App Management alerts after approval",
-             ("before you grant access", "sign in or restart", "App Management", "ZIP",
+            ("", "所有安裝方式都可能收到「App 管理」通知", "授權後仍出現 App 管理警示",
+             ("無論透過哪種方式安裝 Stein", "ZIP", "原始碼", "尚未執行更新", "Homebrew 會一併安裝",
+              "獨立的 App", "各自要求授權", "兩則通知", "每個 App 各一則", "允許前",
+              "重新登入或重開機", "通知中心", "清除後又出現", "更新遭拒")),
+            ("en", "App Management alerts can appear with any installation method",
+             "App Management alerts after approval",
+             ("no matter how you installed Stein", "ZIP", "from source", "before you run an update",
+              "Homebrew installs both", "separate apps", "requests access independently",
+              "two notifications", "one for each app", "before you grant access", "sign in again or restart",
               "Notification Center", "alert returns", "update is blocked")),
         ):
             with self.subTest(locale=folder):
@@ -173,7 +178,7 @@ class CatalogTests(unittest.TestCase):
             self.assertNotIn("brew upgrade", html)
             self.assertNotIn("brew trust", html)
             self.assertNotIn("授權後仍出現 App 管理警示", html)
-            self.assertNotIn("已授權，重開機後仍收到警示？", html)
+            self.assertNotIn("所有安裝方式都可能收到「App 管理」通知", html)
 
     def test_companions_are_configurable_and_never_change_a_same_named_formula(self):
         self.add("Casks/demo.rb")

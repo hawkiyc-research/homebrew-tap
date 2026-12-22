@@ -126,7 +126,7 @@ brew uninstall --cask hawkiyc-research/tap/notchfit
 2. 圖示與翻譯都可省略。可將 PNG 放在 `site/icons/cask/<名稱>.png` 或 `site/icons/formula/<名稱>.png`，繁中說明與注意事項則在 [site/zh-Hant.json](site/zh-Hant.json) 依同一組路徑填寫。缺少這些檔案時，頁面使用類別圖示和 Homebrew 提供的原文。
 3. 使用 `GITHUB_TOKEN` 更新 `main` 的流程應在成功推送後直接呼叫 [pages.yml](.github/workflows/pages.yml)，可參考 [sync-casks.yml](.github/workflows/sync-casks.yml) 的 `pages` 工作。現有同步流程若只預覽或未更新套件，會略過部署。維護者也可在 **Actions → Publish Homebrew catalog → Run workflow** 選擇 `main` 重新發布。
 
-在 macOS 上預覽時，請先確認 Homebrew 已載入與目前倉庫內容相符的 Tap，且你信任這些套件定義。下列指令將網站寫到全新目錄，僅在本機提供預覽。若 Homebrew 回傳的套件來源或檔案校驗碼不符，建置會停止。
+網站由 Ubuntu 24.04 上的 Homebrew 產生，套件的系統與處理器需求仍取自套件定義。在 Linux 或 macOS 預覽時，請先確認 Homebrew 已載入與目前倉庫內容相符的 Tap，且你信任這些套件定義。下列指令將網站寫到全新目錄，僅在本機提供預覽。若 Homebrew 回傳的套件來源或檔案校驗碼不符，建置會停止。
 
 ```sh
 preview="$(mktemp -d)"
@@ -142,11 +142,11 @@ python3 -B -m scripts.build_site --output "$preview/catalog" &&
 
 1. 讀取工作會核對專案識別碼、發行版本、檔名、下載網址與 GitHub 提供的 SHA-256。若有新版，會下載 ZIP，計算 SHA-256 並檢查 App 識別碼、版本、最低 macOS 版本、arm64 執行檔與必要元件。校驗碼可核對下載內容，無法替代 Apple 簽章與公證。
 2. 若驗證通過且版本較新，獨立的發布工作只會將新版號和 SHA-256 提交到 Tap 的 `main`。工作使用限於此倉庫的短效 `GITHUB_TOKEN`。同版換檔、降版、缺檔或驗證失敗時，該 Cask 會保留原版。請檢查 Actions 紀錄並修正來源。如需更換已發布的檔案，請發行新版本。
-3. Stein 和 SteinUpdater 使用同一個倉庫，分別追蹤 `vX.Y.Z` 與 `updater-vA.B.C`。後者的附件為 `SteinUpdater-A.B.C.zip`。每次只驗證指定元件，並在 macOS 核對實際簽章、公開憑證指紋與交接協定。另一個元件的版號和 SHA-256 維持不變。簽署在發行者的 Mac 完成，Tap 只需要公開指紋。
+3. Stein 和 SteinUpdater 使用同一個倉庫，分別追蹤 `vX.Y.Z` 與 `updater-vA.B.C`。後者的附件為 `SteinUpdater-A.B.C.zip`。每次只驗證指定元件，並核對交接協定。Linux 上的同步工作以 OpenSSL 驗證程式與內嵌工具的 CMS 簽章，核對簽署憑證指紋、執行檔各分頁及資源檔。若簽章格式改變或檢查失敗，同步會停止。另一個元件的版號和 SHA-256 維持不變。簽署在發行者的 Mac 完成，Tap 只需要公開指紋。
 
-   可在 **Actions → Sync Homebrew casks → Run workflow** 選擇 `main`，輸入 Cask 名稱（例如 `stein`）。勾選 `dry_run` 只驗證與預覽。多個請求會依序執行，避免同時更動 `main`。若流程執行時有其他提交導致推送被拒，確認最新內容後再執行一次。
+   可在 **Actions → Sync Homebrew casks → Run workflow** 選擇 `main`，輸入 Cask 名稱（例如 `stein`）。勾選 `dry_run` 只驗證與預覽。不同套件可以同時驗證，只有寫入 `main` 時需要排隊。發布前會重新讀取最新的 `main`，若目標 Cask、驗證腳本或工作流程已變更，就停止該次發布。網站部署不會阻塞後續的 Cask 發布。若流程執行時有其他提交導致推送被拒，確認最新內容後再執行一次。
 
-要替 App 啟用發行同步，請先檢查封裝與平台需求，建立對應 Cask，再把專案識別碼和檔案規格加入來源清單。在來源專案獨立設定授權，觸發 `main` 上的 `sync-casks.yml` 並傳入 `cask` 名稱。目前同步工具支援此組織採用相同發行格式的單一 arm64 App ZIP。架構、簽章方式或安裝步驟變動時，請先檢查並更新套件定義及驗證規則。可在倉庫根目錄用 Python 3.9 以上版本與 curl 執行唯讀檢查。Stein 和 SteinUpdater 還需要在 macOS 使用內建的 `codesign` 驗證簽章。
+要替 App 啟用發行同步，請先檢查封裝與平台需求，建立對應 Cask，再把專案識別碼和檔案規格加入來源清單。在來源專案獨立設定授權，觸發 `main` 上的 `sync-casks.yml` 並傳入 `cask` 名稱。目前同步工具支援此組織採用相同發行格式的單一 arm64 App ZIP。架構、簽章方式或安裝步驟變動時，請先檢查並更新套件定義及驗證規則。可在倉庫根目錄用 Python 3.9 以上版本與 curl 執行唯讀檢查。驗證 Stein 與 SteinUpdater 時，Linux 需要 OpenSSL 3 或更新版本，macOS 使用內建的 `codesign`。
 
 ```sh
 python3 -B -m unittest discover -s tests
@@ -274,7 +274,7 @@ Search the [catalog](https://hawkiyc-research.github.io/homebrew-tap/en/) by nam
 2. Both icons and translations are optional. Place a PNG at `site/icons/cask/<name>.png` or `site/icons/formula/<name>.png`. Add Traditional Chinese descriptions and caveats under the same package path in [site/zh-Hant.json](site/zh-Hant.json). Missing entries fall back to a category icon and Homebrew text.
 3. Workflows pushing to `main` with `GITHUB_TOKEN` should call [pages.yml](.github/workflows/pages.yml) after a successful push. See the `pages` job in [sync-casks.yml](.github/workflows/sync-casks.yml). The existing sync skips deployment on dry runs and unchanged versions. To rebuild manually, select `main` in **Actions → Publish Homebrew catalog → Run workflow**.
 
-To preview on macOS, first check that Homebrew has loaded the same tap contents and that you trust the definitions. These commands write a fresh site and serve it on localhost. A mismatch in package origin or source checksum stops the build.
+The site uses Homebrew on Ubuntu 24.04. Platform and processor requirements come from the package definitions. To preview on Linux or macOS, first check that Homebrew has loaded the same tap contents and that you trust the definitions. These commands write a fresh site and serve it on localhost. A mismatch in package origin or source checksum stops the build.
 
 ```sh
 preview="$(mktemp -d)"
@@ -290,11 +290,11 @@ The [sync workflow](https://github.com/hawkiyc-research/homebrew-tap/actions/wor
 
 1. A read-only job checks the project ID, version, filename, download URL and SHA-256 published by GitHub. For a new version it downloads the ZIP, computes its SHA-256 and checks the bundle ID, version, minimum macOS, arm64 executables and required components. A checksum verifies the download. Apple signing and notarization are separate checks.
 2. If a newer release passes validation, a separate job commits only the new version and SHA-256 to the tap’s `main` branch. It uses the repository’s short-lived `GITHUB_TOKEN`. Replaced assets with the same version, downgrades, missing files and failed checks leave that cask unchanged. Review the Actions logs and fix the source. Publish a new version to replace an existing download.
-3. Stein and SteinUpdater share a repository and track separate tags, `vX.Y.Z` and `updater-vA.B.C`. Attach `SteinUpdater-A.B.C.zip` to the latter. Each run validates only the requested component, checking its code signature, certificate fingerprint and handoff protocol on macOS. The other component keeps its version and SHA-256. Signing takes place on the maintainer’s Mac. The tap uses only the public fingerprint.
+3. Stein and SteinUpdater share a repository and track separate tags, `vX.Y.Z` and `updater-vA.B.C`. Attach `SteinUpdater-A.B.C.zip` to the latter. Each run checks the requested component and its handoff protocol. On Linux, the sync job uses OpenSSL to verify the CMS signatures of the app and its helpers. It checks the signing certificate fingerprint, executable pages and sealed resources. An unexpected signature format or a failed check stops the sync. The other component keeps its version and SHA-256. Signing takes place on the maintainer’s Mac. The tap uses only the public fingerprint.
 
-   Under **Actions → Sync Homebrew casks → Run workflow**, select `main` and enter a cask name such as `stein`. Enable `dry_run` to preview the update without publishing. Requests are queued to avoid concurrent writes to `main`. If another commit causes the push to fail, review the new state and rerun the workflow.
+   Under **Actions → Sync Homebrew casks → Run workflow**, select `main` and enter a cask name such as `stein`. Enable `dry_run` to preview the update without publishing. Packages can be verified in parallel. Only writes to `main` are queued. Each writer reads the latest `main` and stops if the target cask, validation scripts or workflows have changed. Site deployment does not hold up other cask updates. If another commit causes the push to fail, review the new state and rerun the workflow.
 
-To enroll another app in release sync, review its packaging and platform requirements, create its cask and add its repository ID and asset details to the source list. For release-triggered sync, configure authorization separately for the source project and dispatch `sync-casks.yml` on `main` with the `cask` name. The sync tool supports single-app arm64 ZIPs in this organization that follow the same release format. Review the cask and checks when the architecture, signing method or installation steps change. Run these read-only checks from the repository root with Python 3.9 or later and curl. Stein and SteinUpdater also require macOS for signature verification with `codesign`.
+To enroll another app in release sync, review its packaging and platform requirements, create its cask and add its repository ID and asset details to the source list. For release-triggered sync, configure authorization separately for the source project and dispatch `sync-casks.yml` on `main` with the `cask` name. The sync tool supports single-app arm64 ZIPs in this organization that follow the same release format. Review the cask and checks when the architecture, signing method or installation steps change. Run these read-only checks from the repository root with Python 3.9 or later and curl. Verifying Stein and SteinUpdater requires OpenSSL 3 or later on Linux or the built-in `codesign` on macOS.
 
 ```sh
 python3 -B -m unittest discover -s tests

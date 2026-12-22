@@ -16,14 +16,10 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: sync-casks-main
-  queue: max
-
 jobs:
   scan:
     if: github.repository == 'hawkiyc-research/homebrew-tap' && github.ref == 'refs/heads/main'
-    runs-on: ${{ (inputs.cask == 'stein' || inputs.cask == 'stein-updater') && 'macos-15' || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -60,8 +56,12 @@ jobs:
 
   publish:
     needs: scan
+    # Keep the shared queue for writers only. Verification and Pages run independently.
+    concurrency:
+      group: sync-casks-main
+      queue: max
     env:
-      BASE_SHA: ${{ needs.scan.outputs.revision }}
+      SCANNED_SHA: ${{ needs.scan.outputs.revision }}
     if: needs.scan.outputs.updates != '' && needs.scan.outputs.updates != '{}' && !inputs.dry_run
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -70,8 +70,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.scan.outputs.revision }}
+          ref: main
+          fetch-depth: 0
           persist-credentials: false
+      - name: Check that the verified inputs are still current
+        shell: bash
+        env:
+          CASK: ${{ inputs.cask }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$SCANNED_SHA" HEAD
+          git diff --exit-code "$SCANNED_SHA" HEAD -- scripts .github/workflows "Casks/$CASK.rb"
+          echo "BASE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Apply only validated version and checksum fields
         shell: bash
         env:

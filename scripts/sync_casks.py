@@ -70,7 +70,14 @@ def metadata(url, directory):
 
 def verify_signatures(archive, source):
     """Verify the actual code and leaf certificate, never just the declared fingerprint."""
-    require(sys.platform == "darwin", "Stein release verification requires macOS")
+    if sys.platform == "linux":
+        if __package__:
+            from .verify_macos import verify_archive
+        else:
+            from verify_macos import verify_archive
+        verify_archive(archive, source)
+        return
+    require(sys.platform == "darwin", "Stein verification requires Linux or macOS")
     with tempfile.TemporaryDirectory() as work:
         dest = Path(work)
         app = dest / source["app"]

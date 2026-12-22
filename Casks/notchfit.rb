@@ -1,6 +1,6 @@
 cask "notchfit" do
-  version "0.3.2"
-  sha256 "919c25b80d6342d73eddd59a6f51be7a0d9e0a4dfebda0cf2622a056c424c48b"
+  version "0.3.3"
+  sha256 "9bf5591264b223a1f0c1e95ecc1b2c8ebbb9fcbb7411c8dd92fa40a5c6e94e98"
 
   url "https://github.com/hawkiyc-research/NotchFit/releases/download/v#{version}/NotchFit-#{version}.zip"
   name "NotchFit"

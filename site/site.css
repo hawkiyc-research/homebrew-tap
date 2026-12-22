@@ -128,6 +128,8 @@ footer { justify-content: space-between; color: var(--dim); border-top: 1px soli
 .notice { margin-top: 28px; padding: 20px; background: #fff0d3; border-radius: 12px; }
 .notice h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #683908; }
 .notice p { color: #613e1f; white-space: pre-line; font-size: .97rem; }
+.notice p + p { margin-top: 12px; }
+.notice strong { display: block; }
 .facts { padding: 26px; align-self: start; }
 .facts h2 { font-size: 1.21rem; }
 .facts dl { padding-block: 20px; border-bottom: 1px solid var(--rule); }

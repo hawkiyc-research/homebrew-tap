@@ -163,8 +163,11 @@ class Page:
     def row(self, item):
         detail = self.tr("查看套件", "View package")
         desc = escape(self.field(item, "desc"))
-        hints = "".join(f'<span class="hint">{svg("info")}{escape(n["hint"])}</span>'
-                        for n in self.notices_for(item))
+        hints = "".join(
+            f'<span class="hint">{svg("info")}{escape(hint)}</span>'
+            for n in self.notices_for(item)
+            for hint in (n["hint"], n.get("alert", {}).get("hint")) if hint
+        )
         return f"""<li data-kind="{item.kind}" data-slug="{item.slug}">
   <a class="summary" href="{item.path}/">{self.logo(item)}
     <div><div class="title"><h3>{escape(item.title)}</h3>{self.labels(item)}</div>
@@ -237,11 +240,21 @@ class Page:
                 commands.extend(f'<p class="before">{escape(n["upgrade"])}</p>' for n in notices)
             commands.append(self.command(item, verb))
             if verb == "install":
-                commands.extend(
-                    f'<p class="setup">{escape(n["after"])}</p>'
-                    f'<details class="precautions"><summary>{escape(n["help"])}</summary>'
-                    f'<p>{escape(n["details"])}</p></details>' for n in notices
-                )
+                for n in notices:
+                    commands.append(
+                        f'<p class="setup">{escape(n["after"])}</p>'
+                        f'<details class="precautions"><summary>{escape(n["help"])}</summary>'
+                        f'<p>{escape(n["details"])}</p></details>'
+                    )
+                    if alert := n.get("alert"):
+                        steps = "".join(
+                            f'<p><strong>{escape(step["label"])}</strong> {escape(step["body"])}</p>'
+                            for step in alert["steps"]
+                        )
+                        commands.append(
+                            f'<aside class="notice"><h3>{svg("info")}{escape(alert["title"])}</h3>'
+                            f'<p>{escape(alert["intro"])}</p>{steps}</aside>'
+                        )
         if item.caveats and not notices:
             commands.append(f'<aside class="notice"><h3>{svg("info")}{t("使用須知","Notes")}</h3>'
                             f'<p>{escape(self.field(item,"caveats"))}</p></aside>')

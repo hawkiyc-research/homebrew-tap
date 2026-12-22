@@ -129,6 +129,40 @@ class CatalogTests(unittest.TestCase):
             self.assertNotIn("brew trust", other)
             self.assertIn("brew install --cask hawkiyc-research/tap/other</code>", other)
 
+    def test_post_approval_alerts_only_appear_with_stein_installation(self):
+        self.add("Casks/stein.rb", name=["Stein"])
+        self.add("Casks/stein-updater.rb")
+        self.add("Casks/other.rb")
+        site = self.render()
+        for folder, hint, title, phrases in (
+            ("", "已授權，重開機後仍收到警示？", "授權後仍出現 App 管理警示",
+             ("允許前", "重新登入或重開機", "App 管理", "ZIP", "通知中心", "清除後又出現", "更新遭拒")),
+            ("en", "Still seeing alerts after approval?", "App Management alerts after approval",
+             ("before you grant access", "sign in or restart", "App Management", "ZIP",
+              "Notification Center", "alert returns", "update is blocked")),
+        ):
+            with self.subTest(locale=folder):
+                root = site / folder
+                index = (root / "index.html").read_text()
+                card = index.split('data-slug="stein">', 1)[1].split("</li>", 1)[0]
+                self.assertIn(hint, card)
+                self.assertEqual(index.count(hint), 1)
+                self.assertNotIn(title, index)
+                page = (root / "cask/stein/index.html").read_text()
+                self.assertEqual(page.count(title), 1)
+                self.assertLess(page.index("brew install --cask hawkiyc-research/tap/stein</code>"),
+                                page.index(title))
+                self.assertLess(page.index(title), page.index("brew uninstall --cask"))
+                before, alert = page.split(title)
+                self.assertEqual(before.count("<details"), before.count("</details>"))
+                alert = alert.split("</aside>", 1)[0]
+                for phrase in phrases:
+                    self.assertIn(phrase, alert)
+                for slug in ("other", "stein-updater"):
+                    other = (root / "cask" / slug / "index.html").read_text()
+                    self.assertNotIn(title, other)
+                    self.assertNotIn(hint, other)
+
     def test_disabled_package_does_not_expose_install_instructions(self):
         self.add("Casks/stein.rb", name=["Stein"], disabled=True, caveats="Disabled for testing")
         self.add("Casks/stein-updater.rb")
@@ -138,6 +172,8 @@ class CatalogTests(unittest.TestCase):
             self.assertNotIn("brew install", html)
             self.assertNotIn("brew upgrade", html)
             self.assertNotIn("brew trust", html)
+            self.assertNotIn("授權後仍出現 App 管理警示", html)
+            self.assertNotIn("已授權，重開機後仍收到警示？", html)
 
     def test_companions_are_configurable_and_never_change_a_same_named_formula(self):
         self.add("Casks/demo.rb")
